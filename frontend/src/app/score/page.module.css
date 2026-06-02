@@ -1,0 +1,143 @@
+.header {
+  text-align: center;
+  margin-bottom: var(--space-2xl);
+}
+
+.header h1 { font-size: 2.25rem; }
+
+.header p {
+  color: var(--text-secondary);
+  margin-top: var(--space-sm);
+  font-size: 1rem;
+}
+
+.scoreForm {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* Results */
+.results {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+.scoreOverview {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.gaugeCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radarCard h3 {
+  text-align: center;
+  margin-bottom: var(--space-md);
+  font-size: 1rem;
+}
+
+.breakdownCard {
+  margin-bottom: var(--space-lg);
+}
+
+.breakdownCard h3 {
+  margin-bottom: var(--space-lg);
+}
+
+.breakdownList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.breakdownItem {}
+
+.breakdownHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  margin-bottom: 6px;
+}
+
+.barTrack {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease-out;
+}
+
+.insightsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
+}
+
+.insightsGrid h3 {
+  margin-bottom: var(--space-md);
+  font-size: 1rem;
+}
+
+.keywordList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.keywordTag {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.suggestionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.suggestionList li {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  padding-left: var(--space-md);
+  position: relative;
+  line-height: 1.6;
+}
+
+.suggestionList li::before {
+  content: "→";
+  position: absolute;
+  left: 0;
+  color: var(--accent-primary);
+  font-weight: bold;
+}
+
+.resultActions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+@media (max-width: 768px) {
+  .scoreOverview { grid-template-columns: 1fr; }
+  .insightsGrid { grid-template-columns: 1fr; }
+  .resultActions { flex-direction: column; }
+  .resultActions .btn { width: 100%; }
+}
