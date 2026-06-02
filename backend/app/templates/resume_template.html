@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ name }} — Resume</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            color: #1a1a2e;
+            padding: 40px 50px;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #4361ee;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 24pt;
+            font-weight: 700;
+            color: #1a1a2e;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .header .contact {
+            font-size: 9.5pt;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .section {
+            margin-bottom: 18px;
+        }
+
+        .section-title {
+            font-size: 12pt;
+            font-weight: 700;
+            color: #4361ee;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+        }
+
+        .summary p {
+            font-size: 10.5pt;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            list-style: none;
+        }
+
+        .skills-list li {
+            background: #f0f3ff;
+            color: #4361ee;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 9.5pt;
+            font-weight: 500;
+        }
+
+        .experience-item {
+            margin-bottom: 12px;
+        }
+
+        .experience-item p {
+            font-size: 10.5pt;
+            color: #333;
+            line-height: 1.6;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .experience-item p::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #4361ee;
+            font-weight: bold;
+        }
+
+        .education p {
+            font-size: 10.5pt;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        @media print {
+            body {
+                padding: 30px 40px;
+            }
+        }
+
+        @page {
+            margin: 0.5in;
+            size: letter;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{ name }}</h1>
+        {% if contact %}
+        <div class="contact">{{ contact }}</div>
+        {% endif %}
+    </div>
+
+    {% if summary %}
+    <div class="section summary">
+        <h2 class="section-title">Professional Summary</h2>
+        <p>{{ summary }}</p>
+    </div>
+    {% endif %}
+
+    {% if skills %}
+    <div class="section">
+        <h2 class="section-title">Technical Skills</h2>
+        <ul class="skills-list">
+            {% for skill in skills %}
+            {% if skill %}
+            <li>{{ skill }}</li>
+            {% endif %}
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if experience %}
+    <div class="section">
+        <h2 class="section-title">Professional Experience</h2>
+        {% for item in experience %}
+        {% if item %}
+        <div class="experience-item">
+            <p>{{ item }}</p>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if education %}
+    <div class="section education">
+        <h2 class="section-title">Education</h2>
+        <p>{{ education }}</p>
+    </div>
+    {% endif %}
+
+    {% if certifications %}
+    <div class="section">
+        <h2 class="section-title">Certifications</h2>
+        <p>{{ certifications }}</p>
+    </div>
+    {% endif %}
+
+    {% if projects %}
+    <div class="section">
+        <h2 class="section-title">Projects</h2>
+        <p>{{ projects }}</p>
+    </div>
+    {% endif %}
+</body>
+</html>

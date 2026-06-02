@@ -9,6 +9,8 @@ from app.config import get_settings
 from app.database import create_tables
 from app.routers import auth
 from app.routers import score
+from app.routers import rewrite
+from app.routers import report
 
 settings = get_settings()
 
@@ -50,6 +52,8 @@ app.add_middleware(
 # Register routers
 app.include_router(auth.router, prefix="/api")
 app.include_router(score.router, prefix="/api")
+app.include_router(rewrite.router, prefix="/api")
+app.include_router(report.router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])
