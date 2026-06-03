@@ -41,8 +41,13 @@ function ReportContent() {
   const handleDownload = async () => {
     if (!report) return;
     setDownloading(true);
+    setError("");
     try {
       const blob = await downloadReportPdf(report.id);
+      if (!blob || blob.size === 0) {
+        setError("PDF generation returned empty. Please try again.");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -51,6 +56,7 @@ function ReportContent() {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Download failed:", err);
+      setError(err instanceof Error ? err.message : "Failed to download PDF. Please try again.");
     } finally {
       setDownloading(false);
     }

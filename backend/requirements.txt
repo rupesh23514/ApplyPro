@@ -24,6 +24,7 @@ python-docx==1.1.2
 
 # PDF Generation
 Jinja2==3.1.4
+xhtml2pdf==0.2.16
 WeasyPrint==62.3
 
 # AWS
