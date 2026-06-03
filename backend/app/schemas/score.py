@@ -1,5 +1,5 @@
-"""
-Score schemas — structured ATS scoring results.
+﻿"""
+Score schemas â€” structured ATS scoring results.
 """
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
@@ -21,7 +21,7 @@ class SectionScore(BaseModel):
 
 
 class ScoreRequest(BaseModel):
-    """ATS scoring request — JD text (file uploaded separately)."""
+    """ATS scoring request â€” JD text (file uploaded separately)."""
     job_title: Optional[str] = None
     job_description: str = Field(..., min_length=10)
 
@@ -47,3 +47,4 @@ class JobMatchResponse(BaseModel):
     """Multi-JD match ranking response."""
     resume_id: int
     matches: List[JobMatchItem]
+

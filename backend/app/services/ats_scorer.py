@@ -1,5 +1,5 @@
 """
-ATS Scorer — Pipeline 1
+ATS Scorer â€” Pipeline 1
 Scores a resume against a job description using HuggingFace API.
 Returns a 5-category breakdown with missing keywords and suggestions.
 """
@@ -73,7 +73,7 @@ async def score_resume(resume_text: str, jd_text: str) -> Dict[str, Any]:
             if entity.get("score", 0) > 0.7:
                 jd_keywords.add(entity.get("word", "").lower().strip("#"))
     except Exception as e:
-        print(f"⚠️ NER extraction failed, using fallback: {e}")
+        print(f"[WARN] NER extraction failed, using fallback: {e}")
 
     # Calculate keyword match
     if jd_keywords:
@@ -93,7 +93,7 @@ async def score_resume(resume_text: str, jd_text: str) -> Dict[str, Any]:
         )
         similarity_score = similarities[0] * 100 if similarities else 50.0
     except Exception as e:
-        print(f"⚠️ Similarity computation failed: {e}")
+        print(f"[WARN] Similarity computation failed: {e}")
         similarity_score = 50.0
 
     # Step 3: Detailed analysis from Mistral
@@ -161,7 +161,7 @@ Provide your analysis as JSON with these exact fields:
         if isinstance(result, dict) and "suggestions" in result:
             return result
     except Exception as e:
-        print(f"⚠️ Mistral analysis failed: {e}")
+        print(f"[WARN] Mistral analysis failed: {e}")
 
     return {}
 
@@ -251,3 +251,4 @@ def _check_impact_language(text: str) -> float:
     number_score = min(50, number_count * 10)
 
     return min(100, verb_score + number_score)
+

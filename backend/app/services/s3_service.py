@@ -1,5 +1,5 @@
 """
-S3 Service — Upload and download PDFs from AWS S3.
+S3 Service â€” Upload and download PDFs from AWS S3.
 Falls back to local storage if AWS credentials are not configured.
 """
 import io
@@ -52,17 +52,17 @@ async def upload_pdf(pdf_bytes: bytes, filename: str) -> str:
                 Body=pdf_bytes,
                 ContentType="application/pdf",
             )
-            print(f"✅ Uploaded to S3: {key}")
+            print(f"[OK] Uploaded to S3: {key}")
             return key
         except Exception as e:
-            print(f"⚠️ S3 upload failed, using local storage: {e}")
+            print(f"[WARN] S3 upload failed, using local storage: {e}")
 
     # Fallback to local storage
     local_path = LOCAL_STORAGE_DIR / file_id
     local_path.mkdir(exist_ok=True)
     file_path = local_path / safe_name
     file_path.write_bytes(pdf_bytes)
-    print(f"✅ Saved locally: {file_path}")
+    print(f"[OK] Saved locally: {file_path}")
     return str(file_path)
 
 
@@ -96,9 +96,9 @@ async def get_download_url(key: str, expires_in: int = 3600) -> Optional[str]:
             )
             return url
         except Exception as e:
-            print(f"⚠️ S3 presigned URL failed: {e}")
+            print(f"[WARN] S3 presigned URL failed: {e}")
 
-    # Local file — return path
+    # Local file â€” return path
     return key
 
 
@@ -127,7 +127,7 @@ async def download_pdf(key: str) -> Optional[bytes]:
             )
             return response["Body"].read()
         except Exception as e:
-            print(f"⚠️ S3 download failed: {e}")
+            print(f"[WARN] S3 download failed: {e}")
 
     # Try local file
     try:
@@ -138,3 +138,4 @@ async def download_pdf(key: str) -> Optional[bytes]:
         pass
 
     return None
+

@@ -1,5 +1,5 @@
-"""
-Resume schemas — request/response models for resume operations.
+﻿"""
+Resume schemas â€” request/response models for resume operations.
 """
 from pydantic import BaseModel, Field
 from datetime import datetime
@@ -36,3 +36,4 @@ class ResumeListResponse(BaseModel):
     total: int
     page: int
     per_page: int
+

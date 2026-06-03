@@ -1,5 +1,5 @@
-"""
-User schemas — request/response models for authentication.
+﻿"""
+User schemas â€” request/response models for authentication.
 """
 from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
@@ -34,3 +34,4 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+

@@ -1,5 +1,5 @@
 """
-HuggingFace Inference API client — unified interface for all ML operations.
+HuggingFace Inference API client â€” unified interface for all ML operations.
 Handles NER, sentence similarity, and chat completion via HuggingFace's free API.
 """
 import httpx
@@ -37,16 +37,16 @@ class HuggingFaceClient:
                         json=payload,
                     )
 
-                    # Model is loading — wait and retry
+                    # Model is loading â€” wait and retry
                     if response.status_code == 503:
                         wait_time = response.json().get("estimated_time", 20)
-                        print(f"⏳ Model {model} loading, waiting {wait_time}s...")
+                        print(f"[WAIT] Model {model} loading, waiting {wait_time}s...")
                         await asyncio.sleep(min(wait_time, 30))
                         continue
 
                     # Rate limited
                     if response.status_code == 429:
-                        print(f"⚠️ Rate limited, waiting 10s...")
+                        print(f"[WARN] Rate limited, waiting 10s...")
                         await asyncio.sleep(10)
                         continue
 
@@ -54,18 +54,18 @@ class HuggingFaceClient:
                     return response.json()
 
             except httpx.HTTPStatusError as e:
-                print(f"❌ HF API error (attempt {attempt + 1}): {e}")
+                print(f"[ERROR] HF API error (attempt {attempt + 1}): {e}")
                 if attempt == retries - 1:
                     raise
                 await asyncio.sleep(2 ** attempt)
 
             except httpx.RequestError as e:
-                print(f"❌ HF API connection error (attempt {attempt + 1}): {e}")
+                print(f"[ERROR] HF API connection error (attempt {attempt + 1}): {e}")
                 if attempt == retries - 1:
                     raise
                 await asyncio.sleep(2 ** attempt)
 
-        return None
+        raise Exception(f"Failed to get response from HF API after {retries} attempts")
 
     async def extract_keywords(self, text: str) -> List[Dict[str, Any]]:
         """
@@ -160,3 +160,4 @@ IMPORTANT: Respond ONLY with valid JSON. No markdown, no explanation, just JSON.
 
 # Singleton instance
 hf_client = HuggingFaceClient()
+

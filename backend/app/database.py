@@ -1,5 +1,5 @@
-"""
-Database configuration — SQLAlchemy async engine + session.
+﻿"""
+Database configuration â€” SQLAlchemy async engine + session.
 Supports Neon PostgreSQL in production and SQLite for local dev.
 """
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -40,6 +40,7 @@ async def get_db() -> AsyncSession:
 
 
 async def create_tables():
-    """Create all tables — used on startup for dev."""
+    """Create all tables â€” used on startup for dev."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+

@@ -1,6 +1,7 @@
 """
 PDF Generator — Creates professional resume PDFs from rewrite data.
-Uses Jinja2 for templating and WeasyPrint for HTML→PDF conversion.
+Uses Jinja2 for templating and xhtml2pdf for HTML→PDF conversion.
+Falls back to WeasyPrint if available.
 """
 import io
 from typing import Dict, Any
@@ -14,12 +15,15 @@ TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
 def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
     """
     Generate a professional PDF resume from rewrite data.
-    
+
     Args:
         rewrite_data: Structured rewrite with sections
-    
+
     Returns:
         PDF file as bytes
+
+    Raises:
+        RuntimeError: If PDF generation fails entirely
     """
     # Setup Jinja2
     env = Environment(
@@ -34,65 +38,284 @@ def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
     # Render HTML
     html_content = template.render(**context)
 
-    # Convert to PDF
+    # Try xhtml2pdf first (pure Python, works on Windows)
+    try:
+        from xhtml2pdf import pisa
+
+        result_buffer = io.BytesIO()
+        pisa_status = pisa.CreatePDF(
+            src=html_content,
+            dest=result_buffer,
+            encoding="utf-8",
+        )
+
+        if not pisa_status.err:
+            pdf_bytes = result_buffer.getvalue()
+            if pdf_bytes and len(pdf_bytes) > 100:
+                print("[OK] PDF generated with xhtml2pdf")
+                return pdf_bytes
+            else:
+                print("[WARN] xhtml2pdf produced empty PDF, trying WeasyPrint...")
+        else:
+            print(f"[WARN] xhtml2pdf had errors (err={pisa_status.err}), trying WeasyPrint...")
+    except ImportError:
+        print("[WARN] xhtml2pdf not installed, trying WeasyPrint...")
+    except Exception as e:
+        print(f"[WARN] xhtml2pdf failed: {e}, trying WeasyPrint...")
+
+    # Try WeasyPrint as fallback
     try:
         from weasyprint import HTML
         pdf_bytes = HTML(string=html_content).write_pdf()
+        print("[OK] PDF generated with WeasyPrint")
         return pdf_bytes
     except ImportError:
-        print("⚠️ WeasyPrint not installed. Returning HTML instead.")
-        return html_content.encode("utf-8")
+        print("[WARN] WeasyPrint not installed either")
     except Exception as e:
-        print(f"❌ PDF generation error: {e}")
-        # Return HTML as fallback
-        return html_content.encode("utf-8")
+        print(f"[WARN] WeasyPrint failed: {e}")
+
+    # If all PDF engines fail, raise an error instead of returning HTML
+    raise RuntimeError(
+        "PDF generation failed. Neither xhtml2pdf nor WeasyPrint could produce a valid PDF."
+    )
 
 
 def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Prepare template context from rewrite data."""
-    context = {
+    """Prepare template context from rewrite data for ATS template."""
+    context: Dict[str, Any] = {
         "name": rewrite_data.get("name", "Your Name"),
-        "contact": rewrite_data.get("contact", ""),
+        "tagline": rewrite_data.get("tagline", ""),
+        "email": rewrite_data.get("email", ""),
+        "phone": rewrite_data.get("phone", ""),
+        "links": rewrite_data.get("links", []),
         "summary": "",
         "skills": [],
-        "experience": [],
-        "education": "",
-        "certifications": rewrite_data.get("certifications", ""),
-        "projects": rewrite_data.get("projects", ""),
+        "skills_categories": [],
+        "education_items": [],
+        "experience_items": [],
+        "project_items": [],
+        "certifications": [],
+        "interests": rewrite_data.get("interests", []),
+        "leadership": rewrite_data.get("leadership", []),
+        "achievements": rewrite_data.get("achievements", []),
     }
 
-    # Summary — use rewritten version
+    # Parse contact string into email/phone if not already set
+    contact = rewrite_data.get("contact", "")
+    if contact and not context["email"]:
+        _parse_contact(context, contact)
+
+    # Summary -- use rewritten version
     summary = rewrite_data.get("summary", {})
     if isinstance(summary, dict):
         context["summary"] = summary.get("rewritten", summary.get("original", ""))
     else:
         context["summary"] = str(summary)
 
-    # Skills — use rewritten list
+    # Skills -- build categorized display
     skills = rewrite_data.get("skills", {})
     if isinstance(skills, dict):
-        context["skills"] = skills.get("rewritten", skills.get("original", []))
+        rewritten = skills.get("rewritten", skills.get("original", []))
+        added = skills.get("added", [])
+        if isinstance(rewritten, list):
+            all_skills = rewritten + [s for s in added if s not in rewritten]
+            context["skills"] = all_skills
+            # Try to categorize
+            context["skills_categories"] = _categorize_skills(all_skills)
+        else:
+            context["skills"] = str(rewritten).split(", ")
     elif isinstance(skills, list):
         context["skills"] = skills
-    else:
-        context["skills"] = str(skills).split(", ")
+        context["skills_categories"] = _categorize_skills(skills)
 
-    # Experience — use rewritten bullets
+    # Experience -- build structured items
     experience = rewrite_data.get("experience", [])
     if isinstance(experience, list):
-        context["experience"] = [
-            item.get("rewritten", item.get("original", ""))
-            if isinstance(item, dict) else str(item)
-            for item in experience
-        ]
-    else:
-        context["experience"] = [str(experience)]
+        for item in experience:
+            if isinstance(item, dict):
+                text = item.get("rewritten", item.get("original", ""))
+                exp_parsed = _parse_experience_block(text)
+                context["experience_items"].append(exp_parsed)
+            elif isinstance(item, str):
+                exp_parsed = _parse_experience_block(item)
+                context["experience_items"].append(exp_parsed)
 
-    # Education — use rewritten
+    # Education -- build structured items
     education = rewrite_data.get("education", {})
     if isinstance(education, dict):
-        context["education"] = education.get("rewritten", education.get("original", ""))
+        edu_text = education.get("rewritten", education.get("original", ""))
     else:
-        context["education"] = str(education)
+        edu_text = str(education)
+    if edu_text:
+        context["education_items"] = _parse_education_block(edu_text)
+
+    # Projects -- build structured items
+    projects = rewrite_data.get("projects", "")
+    if isinstance(projects, list):
+        for proj in projects:
+            if isinstance(proj, dict):
+                context["project_items"].append(proj)
+            elif isinstance(proj, str):
+                context["project_items"].append(_parse_project_block(proj))
+    elif isinstance(projects, str) and projects:
+        context["project_items"] = [_parse_project_block(projects)]
+
+    # Certifications
+    certs = rewrite_data.get("certifications", [])
+    if isinstance(certs, str):
+        context["certifications"] = [c.strip() for c in certs.split("\n") if c.strip()]
+    elif isinstance(certs, list):
+        context["certifications"] = certs
 
     return context
+
+
+def _parse_contact(context: Dict[str, Any], contact: str):
+    """Extract email and phone from contact string."""
+    import re
+    email_match = re.search(r'[\w.+-]+@[\w-]+\.[\w.]+', contact)
+    if email_match:
+        context["email"] = email_match.group()
+
+    phone_match = re.search(r'[\+]?[\d\s\-\(\)]{10,}', contact)
+    if phone_match:
+        context["phone"] = phone_match.group().strip()
+
+
+def _categorize_skills(skills: list) -> list:
+    """Group skills into categories (Languages, Tools, Libraries)."""
+    if not skills or len(skills) < 3:
+        return []
+
+    languages = []
+    tools = []
+    libraries = []
+    other = []
+
+    lang_keywords = {"python", "java", "javascript", "typescript", "c", "c++", "c#", "go",
+                     "rust", "ruby", "php", "swift", "kotlin", "scala", "r", "matlab",
+                     "sql", "html", "css", "bash", "shell", "perl"}
+    tool_keywords = {"docker", "kubernetes", "git", "jenkins", "aws", "azure", "gcp",
+                     "terraform", "ansible", "nginx", "apache", "linux", "ubuntu",
+                     "vscode", "vim", "postman", "jira", "confluence", "blender",
+                     "unity", "figma", "vercel", "netlify", "heroku", "ci/cd"}
+    lib_keywords = {"react", "angular", "vue", "next", "express", "django", "flask",
+                    "fastapi", "spring", "pytorch", "tensorflow", "keras", "pandas",
+                    "numpy", "scikit", "langchain", "arduino", "node", "mongodb",
+                    "postgresql", "mysql", "redis", "elasticsearch"}
+
+    for skill in skills:
+        skill_lower = skill.lower().strip()
+        if any(kw in skill_lower for kw in lang_keywords):
+            languages.append(skill)
+        elif any(kw in skill_lower for kw in tool_keywords):
+            tools.append(skill)
+        elif any(kw in skill_lower for kw in lib_keywords):
+            libraries.append(skill)
+        else:
+            other.append(skill)
+
+    categories = []
+    if languages:
+        categories.append({"label": "Languages", "items": ", ".join(languages)})
+    if tools:
+        categories.append({"label": "Tools Familiar in", "items": ", ".join(tools)})
+    if libraries:
+        categories.append({"label": "Library Familiar in", "items": ", ".join(libraries)})
+    if other:
+        categories.append({"label": "Other Skills", "items": ", ".join(other)})
+
+    return categories
+
+
+def _parse_experience_block(text: str) -> Dict[str, Any]:
+    """Parse an experience text block into structured data."""
+    lines = [l.strip() for l in text.strip().split("\n") if l.strip()]
+    result = {
+        "organization": "",
+        "location": "",
+        "role": "",
+        "dates": "",
+        "bullets": [],
+    }
+
+    if not lines:
+        return result
+
+    # First line is usually the org/title
+    result["organization"] = lines[0]
+
+    for line in lines[1:]:
+        if line.startswith(("-", "*", ">")):
+            result["bullets"].append(line.lstrip("-*> ").strip())
+        elif not result["role"]:
+            result["role"] = line
+        else:
+            result["bullets"].append(line)
+
+    return result
+
+
+def _parse_education_block(text: str) -> list:
+    """Parse education text into structured items."""
+    items = []
+    lines = [l.strip() for l in text.strip().split("\n") if l.strip()]
+
+    current = None
+    for line in lines:
+        if line and not line.startswith(("-", "*", ">")):
+            if current:
+                items.append(current)
+            current = {
+                "institution": line,
+                "location": "",
+                "detail": "",
+                "dates": "",
+            }
+        elif current and line.startswith(("-", "*")):
+            detail = line.lstrip("-* ").strip()
+            if not current["detail"]:
+                current["detail"] = detail
+            else:
+                current["detail"] += "; " + detail
+
+    if current:
+        items.append(current)
+
+    # If no structured items found, create one from the whole text
+    if not items:
+        items.append({
+            "institution": text.split("\n")[0] if text else "Education",
+            "location": "",
+            "detail": text,
+            "dates": "",
+        })
+
+    return items
+
+
+def _parse_project_block(text: str) -> Dict[str, Any]:
+    """Parse a project text block into structured data."""
+    lines = [l.strip() for l in text.strip().split("\n") if l.strip()]
+    result = {
+        "name": "",
+        "dates": "",
+        "tech": "",
+        "bullets": [],
+    }
+
+    if not lines:
+        return result
+
+    result["name"] = lines[0]
+
+    for line in lines[1:]:
+        if line.startswith(("-", "*", ">")):
+            result["bullets"].append(line.lstrip("-*> ").strip())
+        elif not result["tech"]:
+            result["tech"] = line
+        else:
+            result["bullets"].append(line)
+
+    return result
+

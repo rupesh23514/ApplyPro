@@ -1,5 +1,5 @@
 """
-Resume Rewriter — Pipeline 2
+Resume Rewriter â€” Pipeline 2
 Rewrites resume sections using HuggingFace Mistral to optimize for ATS.
 Provides before/after diff for each section.
 """
@@ -63,7 +63,7 @@ Return JSON with these exact keys:
         if isinstance(result, dict) and "name" in result:
             return result
     except Exception as e:
-        print(f"⚠️ Section parsing failed: {e}")
+        print(f"[WARN] Section parsing failed: {e}")
 
     # Fallback: simple heuristic parsing
     return _parse_sections_heuristic(resume_text)
@@ -179,7 +179,7 @@ Return JSON:
             # Ensure all sections have original/rewritten structure
             return _normalize_rewrite(result, sections)
     except Exception as e:
-        print(f"⚠️ Rewrite failed: {e}")
+        print(f"[WARN] Rewrite failed: {e}")
 
     # Fallback: return originals with basic suggestions
     return _fallback_rewrite(sections, missing_keywords)
@@ -283,3 +283,4 @@ def _fallback_rewrite(sections: Dict, missing_keywords: List[str]) -> Dict[str, 
             "rewritten": sections.get("education", ""),
         },
     }
+

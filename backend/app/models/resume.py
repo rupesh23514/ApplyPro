@@ -1,5 +1,5 @@
-"""
-Resume model — stores uploaded resumes, ATS scores, and rewrite results.
+﻿"""
+Resume model â€” stores uploaded resumes, ATS scores, and rewrite results.
 """
 from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, JSON, func
 from sqlalchemy.orm import relationship
@@ -55,3 +55,4 @@ class Resume(Base):
 
     def __repr__(self):
         return f"<Resume(id={self.id}, filename={self.filename}, score={self.overall_score})>"
+

@@ -1,5 +1,5 @@
 """
-Security utilities — JWT token creation/verification and password hashing.
+Security utilities â€” JWT token creation/verification and password hashing.
 """
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -26,6 +26,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """Create a JWT access token with expiration."""
     to_encode = data.copy()
+    # JWT spec requires 'sub' to be a string
+    if "sub" in to_encode:
+        to_encode["sub"] = str(to_encode["sub"])
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
     )
@@ -44,3 +47,4 @@ def decode_access_token(token: str) -> Optional[dict]:
         return payload
     except JWTError:
         return None
+

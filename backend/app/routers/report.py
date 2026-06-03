@@ -1,5 +1,5 @@
 """
-Report router — PDF report generation and resume history.
+Report router â€” PDF report generation and resume history.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response, StreamingResponse
@@ -15,6 +15,40 @@ from app.schemas.resume import ResumeResponse, ResumeListResponse
 import io
 
 router = APIRouter(prefix="/report", tags=["Reports"])
+
+
+@router.get("/", response_model=ResumeListResponse)
+async def list_resumes(
+    page: int = 1,
+    per_page: int = 10,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get paginated list of all user's resume scoring history."""
+    # Count total
+    from sqlalchemy import func
+    count_result = await db.execute(
+        select(func.count(Resume.id)).where(Resume.user_id == current_user.id)
+    )
+    total = count_result.scalar()
+
+    # Fetch page
+    offset = (page - 1) * per_page
+    result = await db.execute(
+        select(Resume)
+        .where(Resume.user_id == current_user.id)
+        .order_by(desc(Resume.created_at))
+        .offset(offset)
+        .limit(per_page)
+    )
+    resumes = result.scalars().all()
+
+    return ResumeListResponse(
+        resumes=[ResumeResponse.model_validate(r) for r in resumes],
+        total=total,
+        page=page,
+        per_page=per_page,
+    )
 
 
 @router.get("/{resume_id}")
@@ -63,12 +97,22 @@ async def download_report_pdf(
         )
 
     # Generate PDF
-    pdf_bytes = generate_resume_pdf(resume.rewrite_data)
+    try:
+        pdf_bytes = generate_resume_pdf(resume.rewrite_data)
+    except Exception as e:
+        print(f"[ERROR] PDF generation failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to generate PDF. Please try again.",
+        )
 
     # Upload to S3 (or local)
-    s3_key = await upload_pdf(pdf_bytes, f"{resume.filename}_optimized.pdf")
-    resume.rewritten_s3_key = s3_key
-    await db.flush()
+    try:
+        s3_key = await upload_pdf(pdf_bytes, f"{resume.filename}_optimized.pdf")
+        resume.rewritten_s3_key = s3_key
+        await db.flush()
+    except Exception as e:
+        print(f"[WARN] S3 upload failed (PDF still returned): {e}")
 
     # Return PDF as download
     return Response(
@@ -79,36 +123,3 @@ async def download_report_pdf(
         },
     )
 
-
-@router.get("/", response_model=ResumeListResponse)
-async def list_resumes(
-    page: int = 1,
-    per_page: int = 10,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Get paginated list of all user's resume scoring history."""
-    # Count total
-    from sqlalchemy import func
-    count_result = await db.execute(
-        select(func.count(Resume.id)).where(Resume.user_id == current_user.id)
-    )
-    total = count_result.scalar()
-
-    # Fetch page
-    offset = (page - 1) * per_page
-    result = await db.execute(
-        select(Resume)
-        .where(Resume.user_id == current_user.id)
-        .order_by(desc(Resume.created_at))
-        .offset(offset)
-        .limit(per_page)
-    )
-    resumes = result.scalars().all()
-
-    return ResumeListResponse(
-        resumes=[ResumeResponse.model_validate(r) for r in resumes],
-        total=total,
-        page=page,
-        per_page=per_page,
-    )

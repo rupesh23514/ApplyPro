@@ -15,17 +15,20 @@ export default function DashboardPage() {
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState("");
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
+    setAuthChecked(true);
     const user = getUser();
     if (user) setUserName(user.full_name);
 
     loadHistory();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadHistory = async () => {
     try {
@@ -37,6 +40,10 @@ export default function DashboardPage() {
       setLoading(false);
     }
   };
+
+  if (!authChecked) {
+    return null;
+  }
 
   const avgScore = resumes.length > 0
     ? Math.round(resumes.filter(r => r.overall_score).reduce((sum, r) => sum + (r.overall_score || 0), 0) / resumes.filter(r => r.overall_score).length)

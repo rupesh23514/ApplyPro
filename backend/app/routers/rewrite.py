@@ -1,5 +1,5 @@
 """
-Rewrite router — Resume rewriting endpoint.
+Rewrite router â€” Resume rewriting endpoint.
 """
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,10 +64,24 @@ async def rewrite_resume_endpoint(
 
     # If no existing score, do a quick score first
     if not score_result:
-        score_result = await score_resume(resume_text, job_description)
+        try:
+            score_result = await score_resume(resume_text, job_description)
+        except Exception as e:
+            print(f"[ERROR] Scoring failed: {e}")
+            raise HTTPException(
+                status_code=503,
+                detail="AI service is temporarily unavailable. Please check your internet connection and try again.",
+            )
 
     # Rewrite the resume
-    rewrite_data = await rewrite_resume(resume_text, job_description, score_result)
+    try:
+        rewrite_data = await rewrite_resume(resume_text, job_description, score_result)
+    except Exception as e:
+        print(f"[ERROR] Rewrite failed: {e}")
+        raise HTTPException(
+            status_code=503,
+            detail="AI rewrite service is temporarily unavailable. Please check your internet connection and try again.",
+        )
 
     # Save or update database record
     if resume_id:
@@ -118,3 +132,4 @@ async def rewrite_resume_endpoint(
             "missing_keywords": score_result.get("missing_keywords", []),
         },
     }
+

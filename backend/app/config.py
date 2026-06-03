@@ -1,4 +1,4 @@
-"""
+﻿"""
 ApplyPro Backend Configuration
 Uses pydantic-settings to load environment variables with validation.
 """
@@ -42,5 +42,6 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
-    """Cached settings instance — loaded once, reused across requests."""
+    """Cached settings instance â€” loaded once, reused across requests."""
     return Settings()
+

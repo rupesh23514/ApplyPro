@@ -1,5 +1,5 @@
-"""
-ApplyPro — FastAPI Application Entry Point
+﻿"""
+ApplyPro â€” FastAPI Application Entry Point
 Configures CORS, registers routers, and handles startup/shutdown.
 """
 from contextlib import asynccontextmanager
@@ -18,13 +18,13 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
-    # Startup: create tables (dev only — use Alembic in production)
-    print("🚀 ApplyPro backend starting...")
+    # Startup: create tables (dev only â€” use Alembic in production)
+    print("[START] ApplyPro backend starting...")
     await create_tables()
-    print("✅ Database tables ready")
+    print("[OK] Database tables ready")
     yield
     # Shutdown
-    print("👋 ApplyPro backend shutting down...")
+    print("[STOP] ApplyPro backend shutting down...")
 
 
 app = FastAPI(
@@ -36,7 +36,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS — allow frontend origin
+# CORS â€” allow frontend origin
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -68,9 +68,10 @@ async def health_check():
 
 @app.get("/", tags=["Root"])
 async def root():
-    """Root endpoint — API info."""
+    """Root endpoint â€” API info."""
     return {
         "message": "Welcome to ApplyPro API",
         "docs": "/docs",
         "health": "/health",
     }
+

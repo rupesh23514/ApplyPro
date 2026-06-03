@@ -1,5 +1,5 @@
 """
-Resume Parser — Extract text from PDF and DOCX files.
+Resume Parser â€” Extract text from PDF and DOCX files.
 Lightweight, runs locally with minimal RAM.
 """
 import io
@@ -32,7 +32,7 @@ def parse_pdf(file_bytes: bytes) -> str:
         )
         return clean_text(text)
     except Exception as e:
-        print(f"❌ PDF parsing error: {e}")
+        print(f"[ERROR] PDF parsing error: {e}")
         return ""
 
 
@@ -63,7 +63,7 @@ def parse_docx(file_bytes: bytes) -> str:
 
         return clean_text("\n".join(paragraphs))
     except Exception as e:
-        print(f"❌ DOCX parsing error: {e}")
+        print(f"[ERROR] DOCX parsing error: {e}")
         return ""
 
 
@@ -118,3 +118,4 @@ def clean_text(text: str) -> str:
             prev = line
 
     return "\n".join(result)
+

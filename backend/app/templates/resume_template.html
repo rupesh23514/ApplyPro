@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ name }} — Resume</title>
+    <title>{{ name }} - Resume</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        /* =============================================
+           ATS-Optimized Resume Template
+           Clean, minimal, maximum ATS compatibility
+           ============================================= */
 
         * {
             margin: 0;
@@ -14,169 +17,465 @@
         }
 
         body {
-            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-            font-size: 11pt;
-            line-height: 1.5;
-            color: #1a1a2e;
-            padding: 40px 50px;
+            font-family: 'Times New Roman', 'Georgia', serif;
+            font-size: 10.5pt;
+            line-height: 1.4;
+            color: #000;
+            padding: 28px 36px;
         }
 
+        /* --- Header --- */
         .header {
-            text-align: center;
-            border-bottom: 2px solid #4361ee;
-            padding-bottom: 15px;
-            margin-bottom: 20px;
-        }
-
-        .header h1 {
-            font-size: 24pt;
-            font-weight: 700;
-            color: #1a1a2e;
-            letter-spacing: 1px;
             margin-bottom: 6px;
         }
 
-        .header .contact {
-            font-size: 9.5pt;
-            color: #555;
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-left h1 {
+            font-size: 22pt;
+            font-weight: bold;
+            color: #000;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .header-left .tagline {
+            font-size: 10pt;
+            font-style: italic;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .header-left .links {
+            font-size: 9pt;
+            color: #333;
             line-height: 1.6;
         }
 
-        .section {
-            margin-bottom: 18px;
+        .header-left .links a {
+            color: #0077b5;
+            text-decoration: none;
+            border: 1px solid #0cc;
+            padding: 0 3px;
+            background: rgba(0, 204, 204, 0.05);
         }
 
-        .section-title {
-            font-size: 12pt;
-            font-weight: 700;
-            color: #4361ee;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            border-bottom: 1px solid #e0e0e0;
-            padding-bottom: 4px;
+        .header-right {
+            text-align: right;
+            font-size: 9.5pt;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .header-right a {
+            color: #0077b5;
+            text-decoration: none;
+            border: 1px solid #0cc;
+            padding: 0 3px;
+            background: rgba(0, 204, 204, 0.05);
+        }
+
+        /* --- Section Headers --- */
+        .section {
             margin-bottom: 10px;
         }
 
-        .summary p {
-            font-size: 10.5pt;
-            color: #333;
-            line-height: 1.6;
+        .section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            font-variant: small-caps;
+            letter-spacing: 1px;
+            color: #000;
+            border-bottom: 1px solid #000;
+            padding-bottom: 2px;
+            margin-bottom: 6px;
         }
 
-        .skills-list {
+        /* --- Education --- */
+        .edu-item {
+            margin-bottom: 6px;
+        }
+
+        .edu-row {
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            list-style: none;
+            justify-content: space-between;
+            align-items: baseline;
         }
 
-        .skills-list li {
-            background: #f0f3ff;
-            color: #4361ee;
-            padding: 3px 10px;
-            border-radius: 4px;
-            font-size: 9.5pt;
-            font-weight: 500;
-        }
-
-        .experience-item {
-            margin-bottom: 12px;
-        }
-
-        .experience-item p {
+        .edu-row .institution {
+            font-weight: bold;
             font-size: 10.5pt;
-            color: #333;
-            line-height: 1.6;
-            padding-left: 15px;
-            position: relative;
         }
 
-        .experience-item p::before {
-            content: "▸";
+        .edu-row .location {
+            font-size: 10pt;
+            color: #333;
+            text-align: right;
+        }
+
+        .edu-detail {
+            font-size: 9.5pt;
+            font-style: italic;
+            color: #444;
+            padding-left: 14px;
+        }
+
+        /* --- Experience --- */
+        .exp-item {
+            margin-bottom: 10px;
+        }
+
+        .exp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .exp-header .org {
+            font-weight: bold;
+            font-size: 10.5pt;
+        }
+
+        .exp-header .location {
+            font-size: 10pt;
+            color: #333;
+        }
+
+        .exp-role {
+            font-style: italic;
+            font-size: 10pt;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .exp-role-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .exp-role-row .dates {
+            font-style: italic;
+            font-size: 10pt;
+            color: #333;
+        }
+
+        /* --- Bullet Lists --- */
+        .bullet-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .bullet-list > li {
+            padding-left: 14px;
+            position: relative;
+            font-size: 10pt;
+            line-height: 1.45;
+            margin-bottom: 2px;
+        }
+
+        .bullet-list > li::before {
+            content: "\2022";
             position: absolute;
             left: 0;
-            color: #4361ee;
             font-weight: bold;
         }
 
-        .education p {
+        /* Sub-bullets */
+        .sub-bullet-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sub-bullet-list > li {
+            padding-left: 28px;
+            position: relative;
+            font-size: 9.5pt;
+            line-height: 1.45;
+            margin-bottom: 1px;
+        }
+
+        .sub-bullet-list > li::before {
+            content: "\25E6";
+            position: absolute;
+            left: 14px;
+        }
+
+        /* --- Projects --- */
+        .proj-item {
+            margin-bottom: 8px;
+        }
+
+        .proj-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .proj-header .proj-name {
+            font-weight: bold;
             font-size: 10.5pt;
+        }
+
+        .proj-header .proj-date {
+            font-style: italic;
+            font-size: 10pt;
             color: #333;
-            line-height: 1.6;
+        }
+
+        .proj-tech {
+            font-style: italic;
+            font-size: 9.5pt;
+            color: #444;
+            padding-left: 14px;
+        }
+
+        /* --- Skills Grid --- */
+        .skills-row {
+            padding-left: 14px;
+            position: relative;
+            font-size: 10pt;
+            line-height: 1.5;
+            margin-bottom: 1px;
+        }
+
+        .skills-row::before {
+            content: "\2022";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        .skills-row strong {
+            font-weight: bold;
+        }
+
+        /* --- Certifications --- */
+        .cert-list > li {
+            padding-left: 14px;
+            position: relative;
+            font-size: 10pt;
+            line-height: 1.5;
+            margin-bottom: 2px;
+        }
+
+        .cert-list > li::before {
+            content: "\2022";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        /* --- Achievements --- */
+        .achievement-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-left: 14px;
+            position: relative;
+            font-size: 10pt;
+            margin-bottom: 2px;
+        }
+
+        .achievement-row::before {
+            content: "\2022";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        @page {
+            margin: 0.4in;
+            size: letter;
         }
 
         @media print {
             body {
-                padding: 30px 40px;
+                padding: 0;
             }
-        }
-
-        @page {
-            margin: 0.5in;
-            size: letter;
         }
     </style>
 </head>
 <body>
+
+    <!-- ===== HEADER ===== -->
     <div class="header">
-        <h1>{{ name }}</h1>
-        {% if contact %}
-        <div class="contact">{{ contact }}</div>
-        {% endif %}
+        <div class="header-top">
+            <div class="header-left">
+                <h1>{{ name }}</h1>
+                {% if tagline %}
+                <div class="tagline">{{ tagline }}</div>
+                {% endif %}
+                {% if links %}
+                <div class="links">
+                    {% for link in links %}
+                    {{ link.label }}: <a href="{{ link.url }}">{{ link.display }}</a>
+                    {% if not loop.last %}<br>{% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="header-right">
+                {% if email %}Email: <a href="mailto:{{ email }}">{{ email }}</a><br>{% endif %}
+                {% if phone %}Mobile: {{ phone }}{% endif %}
+            </div>
+        </div>
     </div>
 
-    {% if summary %}
-    <div class="section summary">
-        <h2 class="section-title">Professional Summary</h2>
-        <p>{{ summary }}</p>
+    <!-- ===== EDUCATION ===== -->
+    {% if education_items %}
+    <div class="section">
+        <h2 class="section-title">Education</h2>
+        {% for edu in education_items %}
+        <div class="edu-item">
+            <div class="edu-row">
+                <span class="institution">{{ edu.institution }}</span>
+                <span class="location">{{ edu.location }}</span>
+            </div>
+            {% if edu.detail %}
+            <div class="edu-detail">{{ edu.detail }}{% if edu.dates %}<span style="float:right;">{{ edu.dates }}</span>{% endif %}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
     </div>
     {% endif %}
 
-    {% if skills %}
+    <!-- ===== EXPERIENCE ===== -->
+    {% if experience_items %}
     <div class="section">
-        <h2 class="section-title">Technical Skills</h2>
-        <ul class="skills-list">
-            {% for skill in skills %}
-            {% if skill %}
-            <li>{{ skill }}</li>
+        <h2 class="section-title">Experience</h2>
+        {% for exp in experience_items %}
+        <div class="exp-item">
+            <div class="exp-header">
+                <span class="org">{{ exp.organization }}</span>
+                <span class="location">{{ exp.location }}</span>
+            </div>
+            <div class="exp-role-row">
+                <span class="exp-role">{{ exp.role }}</span>
+                <span class="dates">{{ exp.dates }}</span>
+            </div>
+            {% if exp.bullets %}
+            <ul class="sub-bullet-list">
+                {% for bullet in exp.bullets %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
             {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== PROJECTS ===== -->
+    {% if project_items %}
+    <div class="section">
+        <h2 class="section-title">Projects</h2>
+        {% for proj in project_items %}
+        <div class="proj-item">
+            <div class="bullet-list">
+                <li style="list-style:none; padding-left:14px; position:relative;">
+                    <span style="position:absolute;left:0;font-weight:bold;">&bull;</span>
+                    <div class="proj-header" style="display:inline-flex;width:calc(100% - 0px);justify-content:space-between;">
+                        <span class="proj-name">{{ proj.name }}</span>
+                        <span class="proj-date">{{ proj.dates }}</span>
+                    </div>
+                </li>
+            </div>
+            {% if proj.tech %}
+            <div class="proj-tech">{{ proj.tech }}</div>
+            {% endif %}
+            {% if proj.bullets %}
+            <ul class="sub-bullet-list">
+                {% for bullet in proj.bullets %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== CERTIFICATIONS ===== -->
+    {% if certifications %}
+    <div class="section">
+        <h2 class="section-title">Certifications</h2>
+        <ul class="cert-list" style="list-style:none;padding:0;">
+            {% for cert in certifications %}
+            <li>{{ cert }}</li>
             {% endfor %}
         </ul>
     </div>
     {% endif %}
 
-    {% if experience %}
+    <!-- ===== TECHNICAL SKILLS ===== -->
+    {% if skills_categories %}
     <div class="section">
-        <h2 class="section-title">Professional Experience</h2>
-        {% for item in experience %}
-        {% if item %}
-        <div class="experience-item">
-            <p>{{ item }}</p>
+        <h2 class="section-title">Technical Skills</h2>
+        {% for cat in skills_categories %}
+        <div class="skills-row">
+            <strong>{{ cat.label }}:</strong> {{ cat.items }}
         </div>
-        {% endif %}
+        {% endfor %}
+    </div>
+    {% elif skills %}
+    <div class="section">
+        <h2 class="section-title">Technical Skills</h2>
+        {% for skill in skills %}
+        <div class="skills-row">{{ skill }}</div>
         {% endfor %}
     </div>
     {% endif %}
 
-    {% if education %}
-    <div class="section education">
-        <h2 class="section-title">Education</h2>
-        <p>{{ education }}</p>
+    <!-- ===== AREA OF INTEREST ===== -->
+    {% if interests %}
+    <div class="section">
+        <h2 class="section-title">Area of Interest</h2>
+        <ul class="bullet-list">
+            {% for interest in interests %}
+            <li>{{ interest }}</li>
+            {% endfor %}
+        </ul>
     </div>
     {% endif %}
 
-    {% if certifications %}
+    <!-- ===== LEADERSHIP ===== -->
+    {% if leadership %}
     <div class="section">
-        <h2 class="section-title">Certifications</h2>
-        <p>{{ certifications }}</p>
+        <h2 class="section-title">Leadership Quality</h2>
+        {% for item in leadership %}
+        <div class="achievement-row">
+            <span>{{ item.text }}</span>
+            {% if item.dates %}<span>{{ item.dates }}</span>{% endif %}
+        </div>
+        {% endfor %}
     </div>
     {% endif %}
 
-    {% if projects %}
+    <!-- ===== ACHIEVEMENTS ===== -->
+    {% if achievements %}
     <div class="section">
-        <h2 class="section-title">Projects</h2>
-        <p>{{ projects }}</p>
+        <h2 class="section-title">Achievements</h2>
+        <ul class="bullet-list">
+            {% for ach in achievements %}
+            <li>{{ ach }}</li>
+            {% endfor %}
+        </ul>
     </div>
     {% endif %}
+
+    <!-- ===== SUMMARY (fallback) ===== -->
+    {% if summary and not experience_items %}
+    <div class="section">
+        <h2 class="section-title">Professional Summary</h2>
+        <p style="font-size:10pt;line-height:1.5;padding-left:14px;">{{ summary }}</p>
+    </div>
+    {% endif %}
+
 </body>
 </html>

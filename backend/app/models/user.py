@@ -1,5 +1,5 @@
-"""
-User model — stores registered users with hashed passwords.
+﻿"""
+User model â€” stores registered users with hashed passwords.
 """
 from sqlalchemy import Column, Integer, String, DateTime, func
 from sqlalchemy.orm import relationship
@@ -21,3 +21,4 @@ class User(Base):
 
     def __repr__(self):
         return f"<User(id={self.id}, email={self.email})>"
+
