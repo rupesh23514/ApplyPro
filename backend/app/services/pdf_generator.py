@@ -101,6 +101,7 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
         "interests": rewrite_data.get("interests", []),
         "leadership": rewrite_data.get("leadership", []),
         "achievements": rewrite_data.get("achievements", []),
+        "objective": rewrite_data.get("objective", ""),
     }
 
     # Parse contact string into email/phone if not already set
@@ -216,6 +217,7 @@ def _normalize_proj_item(item: Dict) -> Dict[str, Any]:
         "dates": item.get("dates", ""),
         "tech": item.get("tech", ""),
         "bullets": bullets,
+        "link": item.get("link", ""),
     }
 
 

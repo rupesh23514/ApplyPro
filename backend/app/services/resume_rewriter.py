@@ -148,12 +148,13 @@ Header:
 - GitHub and other links on separate lines below
 
 Section order (only include sections with content):
-EDUCATION, EXPERIENCE, PROJECTS, CERTIFICATIONS, TECHNICAL SKILLS, AREA OF INTEREST, LEADERSHIP QUALITY, ACHIEVEMENTS
+EDUCATION, EXPERIENCE, PROJECTS, CERTIFICATIONS, TECHNICAL SKILLS, AREA OF INTEREST, LEADERSHIP QUALITY, ACHIEVEMENTS, SKILLS OBJECTIVE
 
 EDUCATION:
 - Institution bold, location right-aligned
-- Bullet (solid) for degree/percentage, dates right-aligned
+- Bullet (solid) for degree/percentage/CGPA, dates right-aligned
 - Most recent first
+- Dates can be just years (2022 - 2027) or Mon Year - Mon Year
 
 EXPERIENCE:
 - Company name bold, location right-aligned
@@ -163,9 +164,10 @@ EXPERIENCE:
 - Start every bullet with a strong action verb
 
 PROJECTS:
-- Project name bold, date right-aligned
+- Project name bold (with subtitle after dash if any), date right-aligned
 - Second line: comma-separated tech stack (no bullets)
-- Max 2 hollow circle bullets per project
+- Max 2 hollow circle bullets per project describing what it does
+- If project has a GitHub link, add it as: Link: URL
 
 CERTIFICATIONS:
 - Plain bullet per cert
@@ -174,37 +176,41 @@ CERTIFICATIONS:
 TECHNICAL SKILLS:
 - Plain bullet per category
 - Format: Category: value1, value2, value3
-- Categories: Languages, Tools Familiar in, Library Familiar in
+- Use appropriate category labels from the resume (e.g. Languages, Frontend, Backend, Cloud & Database, Tools Familiar in, Library Familiar in, etc.)
+- Preserve the original category groupings if they exist
 
-AREA OF INTEREST / LEADERSHIP / ACHIEVEMENTS:
+AREA OF INTEREST / LEADERSHIP QUALITY:
 - Plain bullet per item, one line each
+
+SKILLS OBJECTIVE (if resume has an objective/summary):
+- Plain bullet, one or two lines describing career objective
 
 REWRITING RULES:
 1. DO NOT invent facts, numbers, or experience not in the original
 2. Replace weak verbs (worked on, helped, did) with strong action verbs (built, engineered, designed, developed, implemented, led, optimized)
 3. Remove filler phrases: "responsible for", "assisted with", "involved in"
 4. Keep every bullet to max 2 lines
-5. Preserve all technical terms, tool names, links exactly as written
-6. Format dates as Mon Year - Mon Year (e.g. Oct 2023 - Jul 2027)
+5. Preserve all technical terms, tool names, links, URLs exactly as written
+6. Format dates consistently — use year only (2022 - 2027) or Mon Year - Mon Year
 7. If content is very long, trim low-value bullets to keep it clean
 8. Naturally incorporate missing keywords where relevant
 
 Return ONLY valid JSON with this exact structure:
 {{
     "name": "Full Name from resume",
-    "tagline": "Title line e.g. Cybersecurity & AI Enthusiast | SIH '24 Winner",
+    "tagline": "B.Tech Student | Full Stack Developer | AWS Certified",
     "email": "email@example.com",
     "phone": "phone number",
     "links": [
-        {{"label": "LinkedIn", "url": "https://linkedin.com/in/...", "display": "linkedin.com/in/..."}},
-        {{"label": "GitHub", "url": "https://github.com/...", "display": "github.com/..."}}
+        {{"label": "LinkedIn", "url": "https://linkedin.com/in/...", "display": "https://linkedin.com/in/..."}},
+        {{"label": "GitHub", "url": "https://github.com/...", "display": "https://github.com/..."}}  
     ],
     "education_items": [
         {{
             "institution": "University Name",
             "location": "City, State",
-            "detail": "B.Tech in Computer Science. CGPA: 8.50*",
-            "dates": "Oct 2023 - Jul 2027"
+            "detail": "Bachelor of Information Technology. CGPA: 7.28",
+            "dates": "2022 - 2027"
         }}
     ],
     "experience_items": [
@@ -214,37 +220,40 @@ Return ONLY valid JSON with this exact structure:
             "role": "Role Title",
             "dates": "Apr 2025 - Oct 2025",
             "bullets": [
-                "Engineered machine learning models for pattern recognition and classification",
+                "Engineered machine learning models for pattern recognition",
                 "Tech Stack: Python, TensorFlow, scikit-learn"
             ]
         }}
     ],
     "project_items": [
         {{
-            "name": "Project Name - Subtitle",
+            "name": "TicketiFy — Event Ticketing System",
             "dates": "2024",
-            "tech": "Python, Flask, YARA, VirusTotal API",
+            "tech": "Node.js, Express, MongoDB, JavaScript",
             "bullets": [
-                "Built a ransomware scanning system with real-time file monitoring",
-                "Integrated YARA rules and VirusTotal API for hash-based threat analysis"
-            ]
+                "Built a modern event ticketing platform handling publishing, ticket booking, and attendee management with real-time seat availability"
+            ],
+            "link": "https://github.com/user/repo"
         }}
     ],
     "certifications": [
-        "Cert Name: Platform — one line description of what was covered"
+        "AWS Certified Cloud Practitioner: Amazon Web Services — Fundamentals of cloud architecture, AWS services, security, and pricing models"
     ],
     "skills_categories": [
-        {{"label": "Languages", "items": "C, Python, Java"}},
-        {{"label": "Tools Familiar in", "items": "Docker, Kubernetes, Git"}},
-        {{"label": "Library Familiar in", "items": "PyTorch, Flask, React"}}
+        {{"label": "Languages", "items": "Java, Python, SQL"}},
+        {{"label": "Frontend", "items": "HTML, CSS, JavaScript"}},
+        {{"label": "Backend", "items": "Node.js, Express.js"}},
+        {{"label": "Cloud & Database", "items": "AWS, MySQL, MongoDB"}},
+        {{"label": "Tools Familiar in", "items": "Git, GitHub"}}
     ],
-    "interests": ["Cyber Security", "Machine Learning"],
+    "interests": ["Full Stack Development", "DevOps & Cloud Computing"],
     "leadership": [
-        {{"text": "Placement Coordinator: Kongu Engineering College", "dates": "Academic Batch 2023 - 2027"}}
+        {{"text": "Professional: Collaborative working, Adaptability", "dates": ""}}
     ],
     "achievements": [
-        "Joint Winner: Smart India Hackathon 2024 (PSID-1681), IIT Guwahati"
+        "Achievement description here"
     ],
+    "objective": "Seeking a challenging position in a reputed organization where I can learn new skills and contribute to growth",
     "summary": {{
         "original": "original summary text if any",
         "rewritten": "optimized summary text"
@@ -271,7 +280,12 @@ Return ONLY valid JSON with this exact structure:
     ]
 }}
 
-The JSON must include BOTH the structured resume fields (education_items, experience_items, etc.) AND the before/after diff fields (summary, skills, experience, education with original/rewritten). Keep changes_made to 3-5 specific improvements you made.
+IMPORTANT NOTES:
+- Include project_items with a "link" field if the project has a GitHub URL
+- Use the EXACT skill category labels from the original resume (Languages, Frontend, Backend, Cloud & Database, etc.) — do NOT force them into Languages/Tools/Library
+- Include "objective" field if the resume has a career objective or skills objective section
+- The JSON must include BOTH structured resume fields AND before/after diff fields
+- Keep changes_made to 3-5 specific improvements
 [/INST]"""
 
     try:
@@ -310,6 +324,7 @@ def _normalize_full_rewrite(result: Dict, original_sections: Dict) -> Dict[str, 
     normalized["interests"] = result.get("interests", [])
     normalized["leadership"] = result.get("leadership", [])
     normalized["achievements"] = result.get("achievements", [])
+    normalized["objective"] = result.get("objective", "")
 
     # ---- Before/after diff fields (for frontend diff view) ----
 
