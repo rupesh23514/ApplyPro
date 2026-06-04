@@ -139,14 +139,54 @@ TARGET JOB DESCRIPTION:
 
 MISSING KEYWORDS TO INCORPORATE: {missing_kw_str}
 
+FORMAT RULES:
+
+Header:
+- Name on first line (largest text)
+- Title/tagline + Email on second line, email right-aligned
+- LinkedIn + Mobile on third line, mobile right-aligned
+- GitHub and other links on separate lines below
+
+Section order (only include sections with content):
+EDUCATION, EXPERIENCE, PROJECTS, CERTIFICATIONS, TECHNICAL SKILLS, AREA OF INTEREST, LEADERSHIP QUALITY, ACHIEVEMENTS
+
+EDUCATION:
+- Institution bold, location right-aligned
+- Bullet (solid) for degree/percentage, dates right-aligned
+- Most recent first
+
+EXPERIENCE:
+- Company name bold, location right-aligned
+- Role title, dates right-aligned
+- Hollow circle bullets for each point
+- Last bullet: Tech Stack: tool1, tool2
+- Start every bullet with a strong action verb
+
+PROJECTS:
+- Project name bold, date right-aligned
+- Second line: comma-separated tech stack (no bullets)
+- Max 2 hollow circle bullets per project
+
+CERTIFICATIONS:
+- Plain bullet per cert
+- Format: Cert Name: Platform — one line description
+
+TECHNICAL SKILLS:
+- Plain bullet per category
+- Format: Category: value1, value2, value3
+- Categories: Languages, Tools Familiar in, Library Familiar in
+
+AREA OF INTEREST / LEADERSHIP / ACHIEVEMENTS:
+- Plain bullet per item, one line each
+
 REWRITING RULES:
-1. Do NOT invent any facts, numbers, or experience not in the original resume
-2. Strengthen action verbs — replace weak verbs (worked on, helped, did) with strong ones (engineered, designed, built, implemented, developed, led, optimized)
-3. Add quantification only if numbers exist in the original — do not fabricate metrics
-4. Remove filler words — "responsible for", "assisted with", "involved in"
-5. Keep bullets concise — max 2 lines per bullet
-6. Preserve all technical terms, tool names, and skills exactly as written
-7. Dates — format as "Mon Year – Mon Year" or "Mon Year – Present"
+1. DO NOT invent facts, numbers, or experience not in the original
+2. Replace weak verbs (worked on, helped, did) with strong action verbs (built, engineered, designed, developed, implemented, led, optimized)
+3. Remove filler phrases: "responsible for", "assisted with", "involved in"
+4. Keep every bullet to max 2 lines
+5. Preserve all technical terms, tool names, links exactly as written
+6. Format dates as Mon Year - Mon Year (e.g. Oct 2023 - Jul 2027)
+7. If content is very long, trim low-value bullets to keep it clean
 8. Naturally incorporate missing keywords where relevant
 
 Return ONLY valid JSON with this exact structure:
@@ -164,7 +204,7 @@ Return ONLY valid JSON with this exact structure:
             "institution": "University Name",
             "location": "City, State",
             "detail": "B.Tech in Computer Science. CGPA: 8.50*",
-            "dates": "Oct 2023 – Jul 2027"
+            "dates": "Oct 2023 - Jul 2027"
         }}
     ],
     "experience_items": [
@@ -172,7 +212,7 @@ Return ONLY valid JSON with this exact structure:
             "organization": "Company Name",
             "location": "City, State",
             "role": "Role Title",
-            "dates": "Apr 2025 – Oct 2025",
+            "dates": "Apr 2025 - Oct 2025",
             "bullets": [
                 "Engineered machine learning models for pattern recognition and classification",
                 "Tech Stack: Python, TensorFlow, scikit-learn"
@@ -181,27 +221,26 @@ Return ONLY valid JSON with this exact structure:
     ],
     "project_items": [
         {{
-            "name": "Project Name – Subtitle",
+            "name": "Project Name - Subtitle",
             "dates": "2024",
             "tech": "Python, Flask, YARA, VirusTotal API",
             "bullets": [
-                "Built a ransomware scanning system with real-time file monitoring and threat identification",
+                "Built a ransomware scanning system with real-time file monitoring",
                 "Integrated YARA rules and VirusTotal API for hash-based threat analysis"
             ]
         }}
     ],
     "certifications": [
-        "Web Application Pentesting: TryHackMe — Auth Attacks, HTTP-Request Smuggling, Advanced Client and Server side attacks",
-        "Cyber Security 101: TryHackMe — Core security concepts, threats, and defense techniques"
+        "Cert Name: Platform — one line description of what was covered"
     ],
     "skills_categories": [
         {{"label": "Languages", "items": "C, Python, Java"}},
-        {{"label": "Tools Familiar in", "items": "Blender, Unity, Docker, Kubernetes"}},
-        {{"label": "Library Familiar in", "items": "Arduino, PyTorch, Flask, LangChain, Express.js, React"}}
+        {{"label": "Tools Familiar in", "items": "Docker, Kubernetes, Git"}},
+        {{"label": "Library Familiar in", "items": "PyTorch, Flask, React"}}
     ],
     "interests": ["Cyber Security", "Machine Learning"],
     "leadership": [
-        {{"text": "Placement Coordinator: Kongu Engineering College", "dates": "Academic Batch 2023 – 2027"}}
+        {{"text": "Placement Coordinator: Kongu Engineering College", "dates": "Academic Batch 2023 - 2027"}}
     ],
     "achievements": [
         "Joint Winner: Smart India Hackathon 2024 (PSID-1681), IIT Guwahati"
@@ -226,15 +265,13 @@ Return ONLY valid JSON with this exact structure:
         "rewritten": "optimized education text"
     }},
     "changes_made": [
-        "Strengthened action verbs: replaced 'worked on' with 'engineered', 'helped' with 'developed'",
-        "Restructured experience bullets with quantified achievements",
-        "Added missing keywords: keyword1, keyword2",
-        "Organized technical skills into categorized groups",
-        "Formatted dates consistently as Mon Year – Mon Year"
+        "Specific improvement 1",
+        "Specific improvement 2",
+        "Specific improvement 3"
     ]
 }}
 
-IMPORTANT: The JSON must include BOTH the structured resume fields (education_items, experience_items, etc.) AND the before/after diff fields (summary, skills, experience, education with original/rewritten). Keep changes_made to 3-5 specific improvements you made.
+The JSON must include BOTH the structured resume fields (education_items, experience_items, etc.) AND the before/after diff fields (summary, skills, experience, education with original/rewritten). Keep changes_made to 3-5 specific improvements you made.
 [/INST]"""
 
     try:
