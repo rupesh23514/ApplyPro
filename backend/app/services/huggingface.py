@@ -1,12 +1,16 @@
 """
-HuggingFace Inference API client â€” unified interface for all ML operations.
+HuggingFace Inference API client — unified interface for all ML operations.
 Handles NER, sentence similarity, and chat completion via HuggingFace's free API.
 """
 import httpx
 import asyncio
 import json
+import re
+import logging
 from typing import List, Dict, Any, Optional
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
@@ -20,7 +24,7 @@ class HuggingFaceClient:
             "Authorization": f"Bearer {settings.HF_API_TOKEN}",
             "Content-Type": "application/json",
         }
-        self.timeout = httpx.Timeout(60.0, connect=10.0)
+        self.timeout = httpx.Timeout(90.0, connect=15.0)
 
     async def _request(
         self, model: str, payload: dict, retries: int = 3
@@ -37,16 +41,18 @@ class HuggingFaceClient:
                         json=payload,
                     )
 
-                    # Model is loading â€” wait and retry
+                    # Model is loading — wait and retry
                     if response.status_code == 503:
                         wait_time = response.json().get("estimated_time", 20)
-                        print(f"[WAIT] Model {model} loading, waiting {wait_time}s...")
+                        logger.info(
+                            "Model %s loading, waiting %ds...", model, wait_time
+                        )
                         await asyncio.sleep(min(wait_time, 30))
                         continue
 
                     # Rate limited
                     if response.status_code == 429:
-                        print(f"[WARN] Rate limited, waiting 10s...")
+                        logger.warning("Rate limited, waiting 10s...")
                         await asyncio.sleep(10)
                         continue
 
@@ -54,13 +60,18 @@ class HuggingFaceClient:
                     return response.json()
 
             except httpx.HTTPStatusError as e:
-                print(f"[ERROR] HF API error (attempt {attempt + 1}): {e}")
+                logger.error(
+                    "HF API error (attempt %d/%d): %s", attempt + 1, retries, e
+                )
                 if attempt == retries - 1:
                     raise
                 await asyncio.sleep(2 ** attempt)
 
             except httpx.RequestError as e:
-                print(f"[ERROR] HF API connection error (attempt {attempt + 1}): {e}")
+                logger.error(
+                    "HF API connection error (attempt %d/%d): %s",
+                    attempt + 1, retries, e,
+                )
                 if attempt == retries - 1:
                     raise
                 await asyncio.sleep(2 ** attempt)
@@ -71,7 +82,7 @@ class HuggingFaceClient:
         """
         Extract named entities (skills, technologies, job titles) from text
         using BERT NER model.
-        
+
         Returns list of {"entity": "B-ORG", "word": "Python", "score": 0.99}
         """
         # Truncate text to avoid token limits
@@ -88,7 +99,7 @@ class HuggingFaceClient:
         """
         Compute cosine similarity between a source sentence and multiple target sentences.
         Uses sentence-transformers model.
-        
+
         Returns list of similarity scores (0-1).
         """
         result = await self._request(
@@ -106,7 +117,7 @@ class HuggingFaceClient:
         """
         Generate text using Mistral chat model.
         Used for detailed ATS feedback and resume rewriting.
-        
+
         Returns generated text string.
         """
         result = await self._request(
@@ -122,13 +133,18 @@ class HuggingFaceClient:
         )
 
         if isinstance(result, list) and len(result) > 0:
-            return result[0].get("generated_text", "")
+            text = result[0].get("generated_text", "")
+            logger.info(
+                "Chat completion response: %d chars", len(text)
+            )
+            return text
         return ""
 
     async def chat_completion_json(self, prompt: str, max_tokens: int = 1500) -> Dict:
         """
         Generate structured JSON output from Mistral.
         Adds JSON instruction to prompt and parses the response.
+        Handles markdown-fenced JSON blocks (```json ... ```).
         """
         json_prompt = f"""{prompt}
 
@@ -136,28 +152,43 @@ IMPORTANT: Respond ONLY with valid JSON. No markdown, no explanation, just JSON.
 
         text = await self.chat_completion(json_prompt, max_tokens)
 
-        # Try to extract JSON from response
-        try:
-            # Find JSON in the response
-            start = text.find("{")
-            end = text.rfind("}") + 1
-            if start != -1 and end > start:
-                return json.loads(text[start:end])
-        except json.JSONDecodeError:
-            pass
+        if not text or not text.strip():
+            logger.warning("Empty response from chat completion")
+            return {"raw_response": ""}
 
-        # Try array JSON
-        try:
-            start = text.find("[")
-            end = text.rfind("]") + 1
-            if start != -1 and end > start:
-                return json.loads(text[start:end])
-        except json.JSONDecodeError:
-            pass
+        # Step 1: Strip markdown fences (```json ... ``` or ``` ... ```)
+        stripped = text.strip()
+        fence_pattern = re.compile(
+            r'```(?:json)?\s*\n?(.*?)\n?\s*```', re.DOTALL
+        )
+        fence_match = fence_pattern.search(stripped)
+        if fence_match:
+            stripped = fence_match.group(1).strip()
 
+        # Step 2: Try to extract JSON object
+        try:
+            start = stripped.find("{")
+            end = stripped.rfind("}") + 1
+            if start != -1 and end > start:
+                return json.loads(stripped[start:end])
+        except json.JSONDecodeError as e:
+            logger.warning("JSON object parse failed: %s", e)
+
+        # Step 3: Try array JSON
+        try:
+            start = stripped.find("[")
+            end = stripped.rfind("]") + 1
+            if start != -1 and end > start:
+                return json.loads(stripped[start:end])
+        except json.JSONDecodeError as e:
+            logger.warning("JSON array parse failed: %s", e)
+
+        logger.warning(
+            "Could not parse JSON from response (first 200 chars): %.200s",
+            text,
+        )
         return {"raw_response": text}
 
 
 # Singleton instance
 hf_client = HuggingFaceClient()
-
