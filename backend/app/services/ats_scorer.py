@@ -4,8 +4,11 @@ Scores a resume against a job description using HuggingFace API.
 Returns a 5-category breakdown with missing keywords and suggestions.
 """
 import re
+import logging
 from typing import Dict, List, Any, Tuple
 from app.services.huggingface import hf_client
+
+logger = logging.getLogger(__name__)
 
 
 # Common tech skills and keywords for fallback extraction

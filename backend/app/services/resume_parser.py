@@ -3,7 +3,10 @@ Resume Parser â€” Extract text from PDF and DOCX files.
 Lightweight, runs locally with minimal RAM.
 """
 import io
+import logging
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 from pdfminer.high_level import extract_text as pdf_extract_text
 from pdfminer.layout import LAParams
 from docx import Document

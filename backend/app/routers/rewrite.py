@@ -1,6 +1,7 @@
 """
 Rewrite router â€” Resume rewriting endpoint.
 """
+import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -11,6 +12,8 @@ from app.middleware.auth import get_current_user
 from app.services.resume_parser import parse_resume
 from app.services.resume_rewriter import rewrite_resume
 from app.services.ats_scorer import score_resume
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/rewrite", tags=["Resume Rewriter"])
 
@@ -67,7 +70,7 @@ async def rewrite_resume_endpoint(
         try:
             score_result = await score_resume(resume_text, job_description)
         except Exception as e:
-            print(f"[ERROR] Scoring failed: {e}")
+            logger.error("Scoring failed: %s", e)
             raise HTTPException(
                 status_code=503,
                 detail="AI service is temporarily unavailable. Please check your internet connection and try again.",
@@ -77,7 +80,7 @@ async def rewrite_resume_endpoint(
     try:
         rewrite_data = await rewrite_resume(resume_text, job_description, score_result)
     except Exception as e:
-        print(f"[ERROR] Rewrite failed: {e}")
+        logger.error("Rewrite failed: %s", e)
         raise HTTPException(
             status_code=503,
             detail="AI rewrite service is temporarily unavailable. Please check your internet connection and try again.",

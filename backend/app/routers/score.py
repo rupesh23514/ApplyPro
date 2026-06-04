@@ -1,6 +1,7 @@
 """
-Score router â€” ATS resume scoring endpoint.
+Score router — ATS resume scoring endpoint.
 """
+import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
@@ -10,6 +11,8 @@ from app.middleware.auth import get_current_user
 from app.services.resume_parser import parse_resume
 from app.services.ats_scorer import score_resume
 from app.schemas.score import ScoreResponse, ScoreBreakdown, SectionScore
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/score", tags=["ATS Scoring"])
 
@@ -64,7 +67,7 @@ async def score_resume_endpoint(
     try:
         score_result = await score_resume(resume_text, job_description)
     except Exception as e:
-        print(f"[ERROR] Scoring failed: {e}")
+        logger.error("Scoring failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI scoring service is temporarily unavailable. Please check your internet connection and try again.",

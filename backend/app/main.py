@@ -1,9 +1,11 @@
 """
-ApplyPro â€” FastAPI Application Entry Point
+ApplyPro — FastAPI Application Entry Point
 Configures CORS, registers routers, and handles startup/shutdown.
 """
+import logging
+import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database import create_tables
@@ -14,17 +16,33 @@ from app.routers import report
 
 settings = get_settings()
 
+# ---- Configure structured logging ----
+log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.DEBUG)
+logging.basicConfig(
+    level=log_level,
+    format="[%(asctime)s] %(levelname)s %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger("applypro")
+
+# Quiet down noisy third-party loggers
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("sqlalchemy.engine").setLevel(
+    logging.INFO if settings.DEBUG else logging.WARNING
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
-    # Startup: create tables (dev only â€” use Alembic in production)
-    print("[START] ApplyPro backend starting...")
+    # Startup: create tables (dev only — use Alembic in production)
+    logger.info("ApplyPro backend starting...")
     await create_tables()
-    print("[OK] Database tables ready")
+    logger.info("Database tables ready")
     yield
     # Shutdown
-    print("[STOP] ApplyPro backend shutting down...")
+    logger.info("ApplyPro backend shutting down...")
 
 
 app = FastAPI(
@@ -51,6 +69,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+# ---- Request logging middleware ----
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log every incoming request with method, path, status, and duration."""
+    start_time = time.time()
+    response = await call_next(request)
+    duration_ms = (time.time() - start_time) * 1000
+    logger.info(
+        "%s %s → %d (%.0fms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+    )
+    return response
+
+
 # Register routers
 app.include_router(auth.router, prefix="/api")
 app.include_router(score.router, prefix="/api")
@@ -70,10 +106,9 @@ async def health_check():
 
 @app.get("/", tags=["Root"])
 async def root():
-    """Root endpoint â€” API info."""
+    """Root endpoint — API info."""
     return {
         "message": "Welcome to ApplyPro API",
         "docs": "/docs",
         "health": "/health",
     }
-

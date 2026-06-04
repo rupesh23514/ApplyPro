@@ -5,9 +5,12 @@ Falls back to local storage if AWS credentials are not configured.
 import io
 import os
 import uuid
+import logging
 from typing import Optional
 from pathlib import Path
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
