@@ -1,7 +1,7 @@
 """
-Resume Rewriter â€” Pipeline 2
-Rewrites resume sections using HuggingFace Mistral to optimize for ATS.
-Provides before/after diff for each section.
+Resume Rewriter — Pipeline 2
+Rewrites resume into a fully structured ATS-optimized format using HuggingFace Mistral.
+Outputs structured JSON ready for PDF generation, plus before/after diffs.
 """
 import json
 from typing import Dict, List, Any, Optional
@@ -14,26 +14,26 @@ async def rewrite_resume(
     score_result: Optional[Dict] = None,
 ) -> Dict[str, Any]:
     """
-    Rewrite a resume to better match a job description.
-    
+    Rewrite a resume into ATS-optimized structured format.
+
     Pipeline:
     1. Parse resume into structured sections via Mistral
-    2. Rewrite each section for ATS optimization
-    3. Return before/after for each section
-    
+    2. Full ATS rewrite — produces complete structured resume
+    3. Return structured data ready for PDF template + before/after diffs
+
     Args:
         resume_text: Original resume text
         jd_text: Target job description
         score_result: Optional previous ATS score for context
-    
+
     Returns:
-        Structured rewrite with before/after for each section
+        Fully structured rewrite data with all resume sections
     """
-    # Step 1: Parse resume into sections
+    # Step 1: Parse resume into sections (for original reference)
     sections = await _parse_into_sections(resume_text)
 
-    # Step 2: Rewrite each section
-    rewritten = await _rewrite_sections(sections, jd_text, score_result)
+    # Step 2: Full ATS rewrite
+    rewritten = await _full_ats_rewrite(resume_text, sections, jd_text, score_result)
 
     return rewritten
 
@@ -115,163 +115,337 @@ def _parse_sections_heuristic(text: str) -> Dict[str, str]:
     return {k: v.strip() for k, v in sections.items()}
 
 
-async def _rewrite_sections(
+async def _full_ats_rewrite(
+    resume_text: str,
     sections: Dict[str, str],
     jd_text: str,
     score_result: Optional[Dict] = None,
 ) -> Dict[str, Any]:
-    """Rewrite each resume section for ATS optimization."""
+    """Perform a complete ATS rewrite of the resume."""
 
     missing_keywords = []
     if score_result:
         missing_keywords = score_result.get("missing_keywords", [])
 
-    # Build rewrite prompt
     missing_kw_str = ", ".join(missing_keywords[:15]) if missing_keywords else "N/A"
 
-    prompt = f"""<s>[INST] You are an expert resume writer specializing in ATS optimization. Rewrite this resume to better match the job description.
+    prompt = f"""<s>[INST] You are a professional resume formatter and ATS optimization expert. Rewrite the resume below into a fully structured, ATS-optimized format.
 
-ORIGINAL RESUME SECTIONS:
-- Summary: {sections.get('summary', 'N/A')[:500]}
-- Skills: {sections.get('skills', 'N/A')[:500]}
-- Experience: {sections.get('experience', 'N/A')[:1000]}
-- Education: {sections.get('education', 'N/A')[:300]}
+ORIGINAL RESUME TEXT:
+{resume_text[:3000]}
 
 TARGET JOB DESCRIPTION:
 {jd_text[:1000]}
 
 MISSING KEYWORDS TO INCORPORATE: {missing_kw_str}
 
-INSTRUCTIONS:
-1. Naturally incorporate missing keywords where relevant
-2. Use strong action verbs (Engineered, Developed, Optimized, Led, etc.)
-3. Add quantified results where possible (e.g., "improved performance by 40%")
-4. Keep it professional and truthful
-5. Make bullet points concise and impactful
+REWRITING RULES:
+1. Do NOT invent any facts, numbers, or experience not in the original resume
+2. Strengthen action verbs — replace weak verbs (worked on, helped, did) with strong ones (engineered, designed, built, implemented, developed, led, optimized)
+3. Add quantification only if numbers exist in the original — do not fabricate metrics
+4. Remove filler words — "responsible for", "assisted with", "involved in"
+5. Keep bullets concise — max 2 lines per bullet
+6. Preserve all technical terms, tool names, and skills exactly as written
+7. Dates — format as "Mon Year – Mon Year" or "Mon Year – Present"
+8. Naturally incorporate missing keywords where relevant
 
-Return JSON:
+Return ONLY valid JSON with this exact structure:
 {{
+    "name": "Full Name from resume",
+    "tagline": "Title line e.g. Cybersecurity & AI Enthusiast | SIH '24 Winner",
+    "email": "email@example.com",
+    "phone": "phone number",
+    "links": [
+        {{"label": "LinkedIn", "url": "https://linkedin.com/in/...", "display": "linkedin.com/in/..."}},
+        {{"label": "GitHub", "url": "https://github.com/...", "display": "github.com/..."}}
+    ],
+    "education_items": [
+        {{
+            "institution": "University Name",
+            "location": "City, State",
+            "detail": "B.Tech in Computer Science. CGPA: 8.50*",
+            "dates": "Oct 2023 – Jul 2027"
+        }}
+    ],
+    "experience_items": [
+        {{
+            "organization": "Company Name",
+            "location": "City, State",
+            "role": "Role Title",
+            "dates": "Apr 2025 – Oct 2025",
+            "bullets": [
+                "Engineered machine learning models for pattern recognition and classification",
+                "Tech Stack: Python, TensorFlow, scikit-learn"
+            ]
+        }}
+    ],
+    "project_items": [
+        {{
+            "name": "Project Name – Subtitle",
+            "dates": "2024",
+            "tech": "Python, Flask, YARA, VirusTotal API",
+            "bullets": [
+                "Built a ransomware scanning system with real-time file monitoring and threat identification",
+                "Integrated YARA rules and VirusTotal API for hash-based threat analysis"
+            ]
+        }}
+    ],
+    "certifications": [
+        "Web Application Pentesting: TryHackMe — Auth Attacks, HTTP-Request Smuggling, Advanced Client and Server side attacks",
+        "Cyber Security 101: TryHackMe — Core security concepts, threats, and defense techniques"
+    ],
+    "skills_categories": [
+        {{"label": "Languages", "items": "C, Python, Java"}},
+        {{"label": "Tools Familiar in", "items": "Blender, Unity, Docker, Kubernetes"}},
+        {{"label": "Library Familiar in", "items": "Arduino, PyTorch, Flask, LangChain, Express.js, React"}}
+    ],
+    "interests": ["Cyber Security", "Machine Learning"],
+    "leadership": [
+        {{"text": "Placement Coordinator: Kongu Engineering College", "dates": "Academic Batch 2023 – 2027"}}
+    ],
+    "achievements": [
+        "Joint Winner: Smart India Hackathon 2024 (PSID-1681), IIT Guwahati"
+    ],
     "summary": {{
-        "original": "original summary text",
+        "original": "original summary text if any",
         "rewritten": "optimized summary text"
     }},
     "skills": {{
         "original": ["original", "skills"],
-        "rewritten": ["optimized", "skills", "list"],
+        "rewritten": ["optimized", "skills"],
         "added": ["new", "relevant", "skills"]
     }},
     "experience": [
         {{
-            "original": "original bullet point",
-            "rewritten": "optimized bullet point with action verb and metrics"
+            "original": "original experience text",
+            "rewritten": "optimized experience text"
         }}
     ],
     "education": {{
-        "original": "original education",
-        "rewritten": "optimized education"
-    }}
+        "original": "original education text",
+        "rewritten": "optimized education text"
+    }},
+    "changes_made": [
+        "Strengthened action verbs: replaced 'worked on' with 'engineered', 'helped' with 'developed'",
+        "Restructured experience bullets with quantified achievements",
+        "Added missing keywords: keyword1, keyword2",
+        "Organized technical skills into categorized groups",
+        "Formatted dates consistently as Mon Year – Mon Year"
+    ]
 }}
+
+IMPORTANT: The JSON must include BOTH the structured resume fields (education_items, experience_items, etc.) AND the before/after diff fields (summary, skills, experience, education with original/rewritten). Keep changes_made to 3-5 specific improvements you made.
 [/INST]"""
 
     try:
-        result = await hf_client.chat_completion_json(prompt, max_tokens=2000)
-        if isinstance(result, dict) and ("summary" in result or "experience" in result):
-            # Ensure all sections have original/rewritten structure
-            return _normalize_rewrite(result, sections)
+        result = await hf_client.chat_completion_json(prompt, max_tokens=2500)
+        if isinstance(result, dict) and ("name" in result or "experience_items" in result):
+            return _normalize_full_rewrite(result, sections)
     except Exception as e:
-        print(f"[WARN] Rewrite failed: {e}")
+        print(f"[WARN] Full ATS rewrite failed: {e}")
 
-    # Fallback: return originals with basic suggestions
+    # Fallback: return originals with basic structure
     return _fallback_rewrite(sections, missing_keywords)
 
 
-def _normalize_rewrite(result: Dict, original_sections: Dict) -> Dict[str, Any]:
-    """Ensure rewrite result has consistent structure."""
+def _normalize_full_rewrite(result: Dict, original_sections: Dict) -> Dict[str, Any]:
+    """Ensure the full rewrite result has consistent structure for both PDF and diff view."""
     normalized = {}
 
+    # ---- Identity fields ----
+    normalized["name"] = result.get("name", original_sections.get("name", "Your Name"))
+    normalized["tagline"] = result.get("tagline", "")
+    normalized["email"] = result.get("email", "")
+    normalized["phone"] = result.get("phone", "")
+    normalized["links"] = result.get("links", [])
+
+    # ---- Contact parsing fallback ----
+    contact = original_sections.get("contact", "")
+    if contact and not normalized["email"]:
+        _parse_contact_string(normalized, contact)
+
+    # ---- Structured sections for PDF template ----
+    normalized["education_items"] = result.get("education_items", [])
+    normalized["experience_items"] = result.get("experience_items", [])
+    normalized["project_items"] = result.get("project_items", [])
+    normalized["certifications"] = result.get("certifications", [])
+    normalized["skills_categories"] = result.get("skills_categories", [])
+    normalized["interests"] = result.get("interests", [])
+    normalized["leadership"] = result.get("leadership", [])
+    normalized["achievements"] = result.get("achievements", [])
+
+    # ---- Before/after diff fields (for frontend diff view) ----
+
     # Summary
-    if "summary" in result:
-        if isinstance(result["summary"], dict):
-            normalized["summary"] = result["summary"]
-        else:
-            normalized["summary"] = {
-                "original": original_sections.get("summary", ""),
-                "rewritten": str(result["summary"]),
-            }
+    summary = result.get("summary", {})
+    if isinstance(summary, dict):
+        normalized["summary"] = {
+            "original": summary.get("original", original_sections.get("summary", "")),
+            "rewritten": summary.get("rewritten", summary.get("original", "")),
+        }
     else:
         normalized["summary"] = {
             "original": original_sections.get("summary", ""),
-            "rewritten": original_sections.get("summary", ""),
+            "rewritten": str(summary),
         }
 
     # Skills
-    if "skills" in result:
-        if isinstance(result["skills"], dict):
-            normalized["skills"] = result["skills"]
-        else:
-            normalized["skills"] = {
-                "original": original_sections.get("skills", "").split(", "),
-                "rewritten": result["skills"] if isinstance(result["skills"], list) else str(result["skills"]).split(", "),
-                "added": [],
-            }
-    else:
+    skills = result.get("skills", {})
+    if isinstance(skills, dict):
         normalized["skills"] = {
-            "original": original_sections.get("skills", "").split(", "),
-            "rewritten": original_sections.get("skills", "").split(", "),
+            "original": skills.get("original", []),
+            "rewritten": skills.get("rewritten", []),
+            "added": skills.get("added", []),
+        }
+    else:
+        orig_skills = original_sections.get("skills", "").split(", ")
+        normalized["skills"] = {
+            "original": orig_skills,
+            "rewritten": orig_skills,
             "added": [],
         }
 
-    # Experience
-    if "experience" in result:
-        if isinstance(result["experience"], list):
-            normalized["experience"] = result["experience"]
-        else:
-            normalized["experience"] = [{
-                "original": original_sections.get("experience", ""),
-                "rewritten": str(result["experience"]),
-            }]
+    # Experience (diff view)
+    experience = result.get("experience", [])
+    if isinstance(experience, list):
+        normalized["experience"] = experience
     else:
         normalized["experience"] = [{
             "original": original_sections.get("experience", ""),
-            "rewritten": original_sections.get("experience", ""),
+            "rewritten": str(experience),
         }]
 
-    # Education
-    if "education" in result:
-        if isinstance(result["education"], dict):
-            normalized["education"] = result["education"]
-        else:
-            normalized["education"] = {
-                "original": original_sections.get("education", ""),
-                "rewritten": str(result["education"]),
-            }
+    # Education (diff view)
+    education = result.get("education", {})
+    if isinstance(education, dict):
+        normalized["education"] = {
+            "original": education.get("original", original_sections.get("education", "")),
+            "rewritten": education.get("rewritten", education.get("original", "")),
+        }
     else:
         normalized["education"] = {
             "original": original_sections.get("education", ""),
-            "rewritten": original_sections.get("education", ""),
+            "rewritten": str(education),
         }
 
-    # Preserve name and contact
-    normalized["name"] = original_sections.get("name", "")
+    # Changes made
+    normalized["changes_made"] = result.get("changes_made", [
+        "Resume reformatted into ATS-optimized structure",
+        "Technical skills organized into categorized groups",
+        "Experience bullets optimized with strong action verbs",
+    ])
+
+    # Preserve contact for backward compatibility
     normalized["contact"] = original_sections.get("contact", "")
 
     return normalized
 
 
+def _parse_contact_string(context: Dict[str, Any], contact: str):
+    """Extract email and phone from contact string."""
+    import re
+    email_match = re.search(r'[\w.+-]+@[\w-]+\.[\w.]+', contact)
+    if email_match:
+        context["email"] = email_match.group()
+
+    phone_match = re.search(r'[\+]?[\d\s\-\(\)]{10,}', contact)
+    if phone_match:
+        context["phone"] = phone_match.group().strip()
+
+
 def _fallback_rewrite(sections: Dict, missing_keywords: List[str]) -> Dict[str, Any]:
-    """Fallback rewrite when Mistral fails."""
+    """Fallback rewrite when Mistral fails — returns structured data from heuristic parsing."""
     kw_str = ", ".join(missing_keywords[:5])
 
+    # Build basic structured data from parsed sections
+    name = sections.get("name", "Your Name")
+    contact = sections.get("contact", "")
+    email = ""
+    phone = ""
+
+    import re
+    email_match = re.search(r'[\w.+-]+@[\w-]+\.[\w.]+', contact)
+    if email_match:
+        email = email_match.group()
+    phone_match = re.search(r'[\+]?[\d\s\-\(\)]{10,}', contact)
+    if phone_match:
+        phone = phone_match.group().strip()
+
+    # Parse experience into structured items
+    experience_items = []
+    exp_text = sections.get("experience", "")
+    if exp_text:
+        exp_lines = [l.strip() for l in exp_text.split("\n") if l.strip()]
+        current_exp = None
+        for line in exp_lines:
+            if line and not line.startswith(("-", "*", ">")):
+                if current_exp:
+                    experience_items.append(current_exp)
+                current_exp = {
+                    "organization": line,
+                    "location": "",
+                    "role": "",
+                    "dates": "",
+                    "bullets": [],
+                }
+            elif current_exp and line.startswith(("-", "*", ">")):
+                current_exp["bullets"].append(line.lstrip("-*> ").strip())
+            elif current_exp and not current_exp["role"]:
+                current_exp["role"] = line
+        if current_exp:
+            experience_items.append(current_exp)
+
+    # Parse education into structured items
+    education_items = []
+    edu_text = sections.get("education", "")
+    if edu_text:
+        edu_lines = [l.strip() for l in edu_text.split("\n") if l.strip()]
+        current_edu = None
+        for line in edu_lines:
+            if line and not line.startswith(("-", "*")):
+                if current_edu:
+                    education_items.append(current_edu)
+                current_edu = {
+                    "institution": line,
+                    "location": "",
+                    "detail": "",
+                    "dates": "",
+                }
+            elif current_edu and line.startswith(("-", "*")):
+                detail = line.lstrip("-* ").strip()
+                current_edu["detail"] = (current_edu["detail"] + "; " + detail).strip("; ")
+        if current_edu:
+            education_items.append(current_edu)
+
+    # Parse skills into categories
+    skills_list = [s.strip() for s in sections.get("skills", "").split(",") if s.strip()]
+    all_skills = skills_list + missing_keywords[:5]
+
+    # Categorize skills
+    skills_categories = _categorize_skills_fallback(all_skills)
+
     return {
-        "name": sections.get("name", ""),
-        "contact": sections.get("contact", ""),
+        "name": name,
+        "tagline": "",
+        "email": email,
+        "phone": phone,
+        "links": [],
+        "contact": contact,
+        "education_items": education_items,
+        "experience_items": experience_items,
+        "project_items": [],
+        "certifications": [],
+        "skills_categories": skills_categories,
+        "interests": [],
+        "leadership": [],
+        "achievements": [],
         "summary": {
             "original": sections.get("summary", ""),
-            "rewritten": sections.get("summary", "") + f"\nKey skills: {kw_str}" if kw_str else sections.get("summary", ""),
+            "rewritten": sections.get("summary", "") + (f"\nKey skills: {kw_str}" if kw_str else ""),
         },
         "skills": {
-            "original": sections.get("skills", "").split(", "),
-            "rewritten": sections.get("skills", "").split(", ") + missing_keywords[:5],
+            "original": skills_list,
+            "rewritten": all_skills,
             "added": missing_keywords[:5],
         },
         "experience": [{
@@ -282,5 +456,57 @@ def _fallback_rewrite(sections: Dict, missing_keywords: List[str]) -> Dict[str, 
             "original": sections.get("education", ""),
             "rewritten": sections.get("education", ""),
         },
+        "changes_made": [
+            "Resume parsed into structured ATS format",
+            f"Added {len(missing_keywords[:5])} missing keywords to skills" if missing_keywords else "No keyword changes needed",
+            "Organized content into standard resume sections",
+        ],
     }
 
+
+def _categorize_skills_fallback(skills: list) -> list:
+    """Group skills into categories for the PDF template."""
+    if not skills:
+        return []
+
+    languages = []
+    tools = []
+    libraries = []
+    other = []
+
+    lang_keywords = {"python", "java", "javascript", "typescript", "c", "c++", "c#", "go",
+                     "rust", "ruby", "php", "swift", "kotlin", "scala", "r", "matlab",
+                     "sql", "html", "css", "bash", "shell", "perl"}
+    tool_keywords = {"docker", "kubernetes", "git", "jenkins", "aws", "azure", "gcp",
+                     "terraform", "ansible", "nginx", "apache", "linux", "ubuntu",
+                     "vscode", "vim", "postman", "jira", "confluence", "blender",
+                     "unity", "figma", "vercel", "netlify", "heroku", "ci/cd"}
+    lib_keywords = {"react", "angular", "vue", "next", "express", "django", "flask",
+                    "fastapi", "spring", "pytorch", "tensorflow", "keras", "pandas",
+                    "numpy", "scikit", "langchain", "arduino", "node", "mongodb",
+                    "postgresql", "mysql", "redis", "elasticsearch"}
+
+    for skill in skills:
+        skill_lower = skill.lower().strip()
+        if not skill_lower:
+            continue
+        if any(kw in skill_lower for kw in lang_keywords):
+            languages.append(skill.strip())
+        elif any(kw in skill_lower for kw in tool_keywords):
+            tools.append(skill.strip())
+        elif any(kw in skill_lower for kw in lib_keywords):
+            libraries.append(skill.strip())
+        else:
+            other.append(skill.strip())
+
+    categories = []
+    if languages:
+        categories.append({"label": "Languages", "items": ", ".join(languages)})
+    if tools:
+        categories.append({"label": "Tools Familiar in", "items": ", ".join(tools)})
+    if libraries:
+        categories.append({"label": "Library Familiar in", "items": ", ".join(libraries)})
+    if other:
+        categories.append({"label": "Other Skills", "items": ", ".join(other)})
+
+    return categories

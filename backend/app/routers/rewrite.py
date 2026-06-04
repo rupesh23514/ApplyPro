@@ -127,6 +127,7 @@ async def rewrite_resume_endpoint(
     return {
         "resume_id": resume_record.id,
         "rewrite_data": rewrite_data,
+        "changes_made": rewrite_data.get("changes_made", []),
         "score_used": {
             "overall_score": score_result.get("overall_score"),
             "missing_keywords": score_result.get("missing_keywords", []),

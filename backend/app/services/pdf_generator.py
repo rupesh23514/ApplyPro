@@ -4,7 +4,7 @@ Uses Jinja2 for templating and xhtml2pdf for HTML→PDF conversion.
 Falls back to WeasyPrint if available.
 """
 import io
-from typing import Dict, Any
+from typing import Dict, Any, List
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pathlib import Path
 
@@ -81,7 +81,10 @@ def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
 
 
 def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Prepare template context from rewrite data for ATS template."""
+    """
+    Prepare template context from rewrite data.
+    Handles both NEW format (pre-structured) and OLD format (before/after diffs).
+    """
     context: Dict[str, Any] = {
         "name": rewrite_data.get("name", "Your Name"),
         "tagline": rewrite_data.get("tagline", ""),
@@ -105,30 +108,121 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
     if contact and not context["email"]:
         _parse_contact(context, contact)
 
-    # Summary -- use rewritten version
+    # ---- NEW FORMAT: Pre-structured data from the ATS rewrite ----
+    # Check if the new format fields exist (education_items, experience_items, etc.)
+    has_new_format = bool(
+        rewrite_data.get("education_items")
+        or rewrite_data.get("experience_items")
+        or rewrite_data.get("project_items")
+    )
+
+    if has_new_format:
+        # Education — already structured
+        edu_items = rewrite_data.get("education_items", [])
+        if isinstance(edu_items, list):
+            context["education_items"] = [
+                _normalize_edu_item(item) for item in edu_items if isinstance(item, dict)
+            ]
+
+        # Experience — already structured
+        exp_items = rewrite_data.get("experience_items", [])
+        if isinstance(exp_items, list):
+            context["experience_items"] = [
+                _normalize_exp_item(item) for item in exp_items if isinstance(item, dict)
+            ]
+
+        # Projects — already structured
+        proj_items = rewrite_data.get("project_items", [])
+        if isinstance(proj_items, list):
+            context["project_items"] = [
+                _normalize_proj_item(item) for item in proj_items if isinstance(item, dict)
+            ]
+
+        # Skills categories — already structured
+        skills_cats = rewrite_data.get("skills_categories", [])
+        if isinstance(skills_cats, list) and skills_cats:
+            context["skills_categories"] = [
+                cat for cat in skills_cats if isinstance(cat, dict) and "label" in cat
+            ]
+
+        # Certifications — already a list of strings
+        certs = rewrite_data.get("certifications", [])
+        if isinstance(certs, list):
+            context["certifications"] = [str(c) for c in certs if c]
+        elif isinstance(certs, str):
+            context["certifications"] = [c.strip() for c in certs.split("\n") if c.strip()]
+
+    else:
+        # ---- OLD FORMAT: Before/after diffs — extract and structure ----
+        _prepare_old_format(context, rewrite_data)
+
+    # Summary — use rewritten version (both formats store it the same way)
     summary = rewrite_data.get("summary", {})
     if isinstance(summary, dict):
         context["summary"] = summary.get("rewritten", summary.get("original", ""))
     else:
         context["summary"] = str(summary)
 
-    # Skills -- build categorized display
-    skills = rewrite_data.get("skills", {})
-    if isinstance(skills, dict):
-        rewritten = skills.get("rewritten", skills.get("original", []))
-        added = skills.get("added", [])
-        if isinstance(rewritten, list):
-            all_skills = rewritten + [s for s in added if s not in rewritten]
-            context["skills"] = all_skills
-            # Try to categorize
-            context["skills_categories"] = _categorize_skills(all_skills)
-        else:
-            context["skills"] = str(rewritten).split(", ")
-    elif isinstance(skills, list):
-        context["skills"] = skills
-        context["skills_categories"] = _categorize_skills(skills)
+    # If skills_categories still empty, try building from skills diff
+    if not context["skills_categories"]:
+        skills = rewrite_data.get("skills", {})
+        if isinstance(skills, dict):
+            rewritten = skills.get("rewritten", skills.get("original", []))
+            added = skills.get("added", [])
+            if isinstance(rewritten, list):
+                all_skills = rewritten + [s for s in added if s not in rewritten]
+                context["skills"] = all_skills
+                context["skills_categories"] = _categorize_skills(all_skills)
+            else:
+                context["skills"] = str(rewritten).split(", ")
+        elif isinstance(skills, list):
+            context["skills"] = skills
+            context["skills_categories"] = _categorize_skills(skills)
 
-    # Experience -- build structured items
+    return context
+
+
+def _normalize_edu_item(item: Dict) -> Dict[str, Any]:
+    """Ensure education item has all required fields."""
+    return {
+        "institution": item.get("institution", ""),
+        "location": item.get("location", ""),
+        "detail": item.get("detail", ""),
+        "dates": item.get("dates", ""),
+    }
+
+
+def _normalize_exp_item(item: Dict) -> Dict[str, Any]:
+    """Ensure experience item has all required fields."""
+    bullets = item.get("bullets", [])
+    if isinstance(bullets, str):
+        bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
+    return {
+        "organization": item.get("organization", ""),
+        "location": item.get("location", ""),
+        "role": item.get("role", ""),
+        "dates": item.get("dates", ""),
+        "bullets": bullets,
+    }
+
+
+def _normalize_proj_item(item: Dict) -> Dict[str, Any]:
+    """Ensure project item has all required fields."""
+    bullets = item.get("bullets", [])
+    if isinstance(bullets, str):
+        bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
+    return {
+        "name": item.get("name", ""),
+        "dates": item.get("dates", ""),
+        "tech": item.get("tech", ""),
+        "bullets": bullets,
+    }
+
+
+def _prepare_old_format(context: Dict[str, Any], rewrite_data: Dict[str, Any]):
+    """Handle the old before/after diff format for backward compatibility."""
+
+    # Experience — build structured items from text blocks
     experience = rewrite_data.get("experience", [])
     if isinstance(experience, list):
         for item in experience:
@@ -140,7 +234,7 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
                 exp_parsed = _parse_experience_block(item)
                 context["experience_items"].append(exp_parsed)
 
-    # Education -- build structured items
+    # Education — build structured items from text
     education = rewrite_data.get("education", {})
     if isinstance(education, dict):
         edu_text = education.get("rewritten", education.get("original", ""))
@@ -149,7 +243,7 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
     if edu_text:
         context["education_items"] = _parse_education_block(edu_text)
 
-    # Projects -- build structured items
+    # Projects — build structured items
     projects = rewrite_data.get("projects", "")
     if isinstance(projects, list):
         for proj in projects:
@@ -166,8 +260,6 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
         context["certifications"] = [c.strip() for c in certs.split("\n") if c.strip()]
     elif isinstance(certs, list):
         context["certifications"] = certs
-
-    return context
 
 
 def _parse_contact(context: Dict[str, Any], contact: str):
@@ -318,4 +410,3 @@ def _parse_project_block(text: str) -> Dict[str, Any]:
             result["bullets"].append(line)
 
     return result
-

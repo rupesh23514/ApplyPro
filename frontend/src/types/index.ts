@@ -79,6 +79,7 @@ export interface RewriteData {
 export interface RewriteResponse {
   resume_id: number;
   rewrite_data: RewriteData;
+  changes_made: string[];
   score_used: {
     overall_score: number;
     missing_keywords: string[];

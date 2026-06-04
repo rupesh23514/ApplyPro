@@ -1,4 +1,4 @@
-﻿"""
+"""
 ApplyPro â€” FastAPI Application Entry Point
 Configures CORS, registers routers, and handles startup/shutdown.
 """
@@ -36,13 +36,15 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS â€” allow frontend origin
+# CORS -- allow frontend origins (dev + prod)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         settings.FRONTEND_URL,
         "http://localhost:3000",
+        "http://localhost:3001",
         "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
     ],
     allow_credentials=True,
     allow_methods=["*"],

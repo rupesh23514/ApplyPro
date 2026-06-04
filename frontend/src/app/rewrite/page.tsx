@@ -241,6 +241,34 @@ function RewriteContent() {
                 </div>
               </div>
 
+              {/* Changes Made */}
+              {result.changes_made && result.changes_made.length > 0 && (
+                <div className={`glass-card ${styles.changesMade}`}>
+                  <h3 style={{ fontSize: "0.938rem", fontWeight: 700, marginBottom: "12px", color: "var(--text-primary)" }}>
+                    🔄 Changes Made
+                  </h3>
+                  <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                    {result.changes_made.map((change, i) => (
+                      <li
+                        key={i}
+                        style={{
+                          fontSize: "0.813rem",
+                          color: "var(--text-secondary)",
+                          padding: "6px 0",
+                          borderBottom: i < result.changes_made.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: "8px",
+                        }}
+                      >
+                        <span style={{ color: "var(--success)", flexShrink: 0 }}>✓</span>
+                        {change}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Actions */}
               <div className={styles.resultActions}>
                 <button
