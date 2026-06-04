@@ -4,12 +4,73 @@ Uses Jinja2 for templating and xhtml2pdf for HTML→PDF conversion.
 Falls back to WeasyPrint if available.
 """
 import io
+import re
+import logging
 from typing import Dict, Any, List
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
+
 # Template directory
 TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
+
+
+def _sanitize_text(value: str) -> str:
+    """
+    Sanitize user-provided text before rendering in HTML template.
+    Strips HTML/script tags and normalizes whitespace.
+    """
+    if not isinstance(value, str):
+        return str(value) if value is not None else ""
+    # Remove any HTML tags
+    value = re.sub(r'<[^>]+>', '', value)
+    # Normalize whitespace
+    value = ' '.join(value.split())
+    return value.strip()
+
+
+def _sanitize_context(context: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Recursively sanitize all string values in the template context.
+    Prevents XSS and ensures clean text for PDF rendering.
+    """
+    sanitized = {}
+    for key, value in context.items():
+        if isinstance(value, str):
+            sanitized[key] = _sanitize_text(value)
+        elif isinstance(value, list):
+            sanitized[key] = [
+                _sanitize_context(item) if isinstance(item, dict)
+                else _sanitize_text(item) if isinstance(item, str)
+                else item
+                for item in value
+            ]
+        elif isinstance(value, dict):
+            sanitized[key] = _sanitize_context(value)
+        else:
+            sanitized[key] = value
+    return sanitized
+
+
+def generate_resume_html(rewrite_data: Dict[str, Any]) -> str:
+    """
+    Generate rendered HTML from rewrite data (for preview/debugging).
+
+    Args:
+        rewrite_data: Structured rewrite with sections
+
+    Returns:
+        Rendered HTML string
+    """
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        autoescape=select_autoescape(["html"]),
+    )
+    template = env.get_template("resume_template.html")
+    context = _prepare_context(rewrite_data)
+    context = _sanitize_context(context)
+    return template.render(**context)
 
 
 def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
@@ -25,18 +86,8 @@ def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
     Raises:
         RuntimeError: If PDF generation fails entirely
     """
-    # Setup Jinja2
-    env = Environment(
-        loader=FileSystemLoader(str(TEMPLATE_DIR)),
-        autoescape=select_autoescape(["html"]),
-    )
-    template = env.get_template("resume_template.html")
-
-    # Prepare template data
-    context = _prepare_context(rewrite_data)
-
     # Render HTML
-    html_content = template.render(**context)
+    html_content = generate_resume_html(rewrite_data)
 
     # Try xhtml2pdf first (pure Python, works on Windows)
     try:
@@ -52,27 +103,36 @@ def generate_resume_pdf(rewrite_data: Dict[str, Any]) -> bytes:
         if not pisa_status.err:
             pdf_bytes = result_buffer.getvalue()
             if pdf_bytes and len(pdf_bytes) > 100:
-                print("[OK] PDF generated with xhtml2pdf")
+                logger.info(
+                    "PDF generated with xhtml2pdf (%d bytes)", len(pdf_bytes)
+                )
                 return pdf_bytes
             else:
-                print("[WARN] xhtml2pdf produced empty PDF, trying WeasyPrint...")
+                logger.warning(
+                    "xhtml2pdf produced empty PDF (%d bytes), trying WeasyPrint...",
+                    len(pdf_bytes) if pdf_bytes else 0,
+                )
         else:
-            print(f"[WARN] xhtml2pdf had errors (err={pisa_status.err}), trying WeasyPrint...")
+            logger.warning(
+                "xhtml2pdf had errors (err=%s), trying WeasyPrint...",
+                pisa_status.err,
+            )
     except ImportError:
-        print("[WARN] xhtml2pdf not installed, trying WeasyPrint...")
+        logger.warning("xhtml2pdf not installed, trying WeasyPrint...")
     except Exception as e:
-        print(f"[WARN] xhtml2pdf failed: {e}, trying WeasyPrint...")
+        logger.warning("xhtml2pdf failed: %s, trying WeasyPrint...", e)
 
     # Try WeasyPrint as fallback
     try:
         from weasyprint import HTML
+
         pdf_bytes = HTML(string=html_content).write_pdf()
-        print("[OK] PDF generated with WeasyPrint")
+        logger.info("PDF generated with WeasyPrint (%d bytes)", len(pdf_bytes))
         return pdf_bytes
     except ImportError:
-        print("[WARN] WeasyPrint not installed either")
+        logger.warning("WeasyPrint not installed either")
     except Exception as e:
-        print(f"[WARN] WeasyPrint failed: {e}")
+        logger.warning("WeasyPrint failed: %s", e)
 
     # If all PDF engines fail, raise an error instead of returning HTML
     raise RuntimeError(
@@ -86,11 +146,11 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
     Handles both NEW format (pre-structured) and OLD format (before/after diffs).
     """
     context: Dict[str, Any] = {
-        "name": rewrite_data.get("name", "Your Name"),
-        "tagline": rewrite_data.get("tagline", ""),
-        "email": rewrite_data.get("email", ""),
-        "phone": rewrite_data.get("phone", ""),
-        "links": rewrite_data.get("links", []),
+        "name": rewrite_data.get("name", "Your Name") or "Your Name",
+        "tagline": rewrite_data.get("tagline", "") or "",
+        "email": rewrite_data.get("email", "") or "",
+        "phone": rewrite_data.get("phone", "") or "",
+        "links": rewrite_data.get("links", []) or [],
         "summary": "",
         "skills": [],
         "skills_categories": [],
@@ -98,10 +158,10 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
         "experience_items": [],
         "project_items": [],
         "certifications": [],
-        "interests": rewrite_data.get("interests", []),
-        "leadership": rewrite_data.get("leadership", []),
-        "achievements": rewrite_data.get("achievements", []),
-        "objective": rewrite_data.get("objective", ""),
+        "interests": rewrite_data.get("interests", []) or [],
+        "leadership": rewrite_data.get("leadership", []) or [],
+        "achievements": rewrite_data.get("achievements", []) or [],
+        "objective": rewrite_data.get("objective", "") or "",
     }
 
     # Parse contact string into email/phone if not already set
@@ -160,9 +220,9 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
     # Summary — use rewritten version (both formats store it the same way)
     summary = rewrite_data.get("summary", {})
     if isinstance(summary, dict):
-        context["summary"] = summary.get("rewritten", summary.get("original", ""))
+        context["summary"] = summary.get("rewritten", summary.get("original", "")) or ""
     else:
-        context["summary"] = str(summary)
+        context["summary"] = str(summary) if summary else ""
 
     # If skills_categories still empty, try building from skills diff
     if not context["skills_categories"]:
@@ -184,40 +244,44 @@ def _prepare_context(rewrite_data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _normalize_edu_item(item: Dict) -> Dict[str, Any]:
-    """Ensure education item has all required fields."""
+    """Ensure education item has all required fields with no None values."""
     return {
-        "institution": item.get("institution", ""),
-        "location": item.get("location", ""),
-        "detail": item.get("detail", ""),
-        "dates": item.get("dates", ""),
+        "institution": item.get("institution", "") or "",
+        "location": item.get("location", "") or "",
+        "detail": item.get("detail", "") or "",
+        "dates": item.get("dates", "") or "",
     }
 
 
 def _normalize_exp_item(item: Dict) -> Dict[str, Any]:
-    """Ensure experience item has all required fields."""
-    bullets = item.get("bullets", [])
+    """Ensure experience item has all required fields with no None values."""
+    bullets = item.get("bullets", []) or []
     if isinstance(bullets, str):
         bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
+    # Cap each bullet to 200 chars to prevent PDF overflow
+    bullets = [b[:200] for b in bullets if b]
     return {
-        "organization": item.get("organization", ""),
-        "location": item.get("location", ""),
-        "role": item.get("role", ""),
-        "dates": item.get("dates", ""),
+        "organization": item.get("organization", "") or "",
+        "location": item.get("location", "") or "",
+        "role": item.get("role", "") or "",
+        "dates": item.get("dates", "") or "",
         "bullets": bullets,
     }
 
 
 def _normalize_proj_item(item: Dict) -> Dict[str, Any]:
-    """Ensure project item has all required fields."""
-    bullets = item.get("bullets", [])
+    """Ensure project item has all required fields with no None values."""
+    bullets = item.get("bullets", []) or []
     if isinstance(bullets, str):
         bullets = [b.strip() for b in bullets.split("\n") if b.strip()]
+    # Cap each bullet to 200 chars
+    bullets = [b[:200] for b in bullets if b]
     return {
-        "name": item.get("name", ""),
-        "dates": item.get("dates", ""),
-        "tech": item.get("tech", ""),
+        "name": item.get("name", "") or "",
+        "dates": item.get("dates", "") or "",
+        "tech": item.get("tech", "") or "",
         "bullets": bullets,
-        "link": item.get("link", ""),
+        "link": item.get("link", "") or "",
     }
 
 
@@ -266,7 +330,6 @@ def _prepare_old_format(context: Dict[str, Any], rewrite_data: Dict[str, Any]):
 
 def _parse_contact(context: Dict[str, Any], contact: str):
     """Extract email and phone from contact string."""
-    import re
     email_match = re.search(r'[\w.+-]+@[\w-]+\.[\w.]+', contact)
     if email_match:
         context["email"] = email_match.group()
