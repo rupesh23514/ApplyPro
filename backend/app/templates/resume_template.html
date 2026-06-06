@@ -5,7 +5,7 @@
     <title>{{ name }} - Resume</title>
     <style>
         /* =============================================
-           Overleaf / LaTeX-Style ATS Resume Template
+           Professional LaTeX-Style ATS Resume Template
            xhtml2pdf-compatible: NO flexbox, NO grid,
            NO pseudo-elements, NO CSS variables.
            Uses tables for all layout.
@@ -13,13 +13,13 @@
 
         @page {
             size: letter;
-            margin: 0.4in 0.45in 0.4in 0.45in;
+            margin: 0.5in 0.5in 0.5in 0.5in;
         }
 
         body {
-            font-family: 'Times New Roman', Georgia, 'DejaVu Serif', serif;
+            font-family: Helvetica, Arial, sans-serif;
             font-size: 10pt;
-            line-height: 1.30;
+            line-height: 1.35;
             color: #000000;
             margin: 0;
             padding: 0;
@@ -28,30 +28,30 @@
         /* --- Header (Centered, LaTeX-style) --- */
         .header-block {
             text-align: center;
-            margin-bottom: 2px;
-            padding-bottom: 0;
+            margin-bottom: 4px;
+            padding-bottom: 2px;
         }
 
         h1.name {
-            font-size: 24pt;
+            font-size: 22pt;
             font-weight: bold;
             color: #000000;
             letter-spacing: 1px;
-            margin: 0 0 3px 0;
+            margin: 0 0 4px 0;
             padding: 0;
             text-transform: uppercase;
         }
 
         .contact-row {
-            font-size: 9.5pt;
+            font-size: 9pt;
             color: #000000;
-            margin: 0 0 1px 0;
-            line-height: 1.6;
+            margin: 0 0 2px 0;
+            line-height: 1.5;
         }
 
         .contact-separator {
             color: #444444;
-            padding: 0 4px;
+            padding: 0 3px;
         }
 
         .contact-link {
@@ -61,32 +61,26 @@
 
         /* --- Section --- */
         .section {
-            margin-bottom: 5px;
-            page-break-inside: avoid;
-        }
-
-        .section-title-row {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0;
-            padding: 0;
+            margin-top: 6px;
+            margin-bottom: 4px;
         }
 
         .section-title {
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 1.8px;
+            letter-spacing: 1px;
             color: #000000;
             margin: 0;
-            padding: 0 0 1px 0;
-            border-bottom: 1.5px solid #000000;
+            padding: 0 0 2px 0;
+            border-bottom: 1px solid #000000;
         }
 
         /* --- Two-column row tables --- */
         .row-table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
             margin: 0;
             padding: 0;
         }
@@ -94,15 +88,18 @@
         .row-table td {
             padding: 0;
             vertical-align: baseline;
+            word-wrap: break-word;
+            overflow: hidden;
         }
 
         .col-left {
             text-align: left;
+            width: 75%;
         }
 
         .col-right {
             text-align: right;
-            white-space: nowrap;
+            width: 25%;
         }
 
         .bold-text {
@@ -111,7 +108,7 @@
         }
 
         .location-text {
-            font-size: 10pt;
+            font-size: 9pt;
             font-style: italic;
             color: #000000;
         }
@@ -124,23 +121,24 @@
 
         .dates-text {
             font-style: italic;
-            font-size: 10pt;
+            font-size: 9pt;
             color: #000000;
         }
 
         /* --- Education detail --- */
         .edu-detail {
-            font-size: 9.5pt;
+            font-size: 9pt;
             font-style: italic;
             color: #333333;
-            padding-left: 16px;
-            margin: 0;
+            padding-left: 14px;
+            margin: 1px 0 0 0;
         }
 
         /* --- Bullet items (table-based for xhtml2pdf) --- */
         .bullet-table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
             margin: 0;
             padding: 0;
         }
@@ -148,14 +146,16 @@
         .bullet-table td {
             padding: 0;
             vertical-align: top;
+            word-wrap: break-word;
+            overflow: hidden;
         }
 
         .bullet-char {
-            width: 16px;
+            width: 14px;
             font-size: 10pt;
             text-align: left;
             padding-top: 0;
-            padding-left: 8px;
+            padding-left: 6px;
         }
 
         .bullet-content {
@@ -168,8 +168,8 @@
         .skills-row {
             font-size: 10pt;
             line-height: 1.4;
-            padding-left: 16px;
-            margin: 0 0 1px 0;
+            padding-left: 14px;
+            margin: 1px 0;
         }
 
         .skills-label {
@@ -179,15 +179,6 @@
 
         .skills-value {
             font-size: 10pt;
-        }
-
-        /* --- Project tech line --- */
-        .proj-tech {
-            font-style: italic;
-            font-size: 9.5pt;
-            color: #333333;
-            padding-left: 16px;
-            margin: 0;
         }
 
         /* --- Spacing helpers --- */
@@ -200,22 +191,22 @@
         }
 
         .section-spacer {
-            height: 3px;
+            height: 4px;
         }
 
         /* --- Summary / Objective paragraph --- */
         .summary-text {
             font-size: 10pt;
             line-height: 1.4;
-            padding-left: 16px;
-            margin: 0;
+            padding-left: 14px;
+            margin: 2px 0 0 0;
         }
 
         /* --- Certification / Achievement item --- */
         .cert-item {
             font-size: 10pt;
             line-height: 1.35;
-            padding-left: 16px;
+            padding-left: 14px;
             margin: 0 0 1px 0;
         }
 
@@ -223,12 +214,24 @@
         .leadership-table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
         }
 
         .leadership-table td {
             padding: 0;
             vertical-align: baseline;
             font-size: 10pt;
+            word-wrap: break-word;
+            overflow: hidden;
+        }
+
+        /* --- Project tech line --- */
+        .proj-tech {
+            font-style: italic;
+            font-size: 9pt;
+            color: #333333;
+            padding-left: 14px;
+            margin: 0;
         }
     </style>
 </head>
@@ -242,15 +245,23 @@
         <div class="contact-row">{{ tagline }}</div>
         {% endif %}
 
-        <!-- Contact line: Email | Phone | Links -->
+        <!-- Contact line: Email | Phone | Links (direct rendering, no Jinja append) -->
         <div class="contact-row">
-            {% set contact_parts = [] %}
-            {% if email %}{% set _ = contact_parts.append('Email: <a href="mailto:' + email + '" class="contact-link">' + email + '</a>') %}{% endif %}
-            {% if phone %}{% set _ = contact_parts.append('Mobile: ' + phone) %}{% endif %}
+            {% set ns = namespace(has_prev=false) %}
+            {% if email %}
+                Email: <a href="mailto:{{ email }}" class="contact-link">{{ email }}</a>
+                {% set ns.has_prev = true %}
+            {% endif %}
+            {% if phone %}
+                {% if ns.has_prev %}<span class="contact-separator">|</span>{% endif %}
+                Mobile: {{ phone }}
+                {% set ns.has_prev = true %}
+            {% endif %}
             {% for link in links %}
-                {% set _ = contact_parts.append(link.label + ': <a href="' + link.url + '" class="contact-link">' + link.display + '</a>') %}
+                {% if ns.has_prev %}<span class="contact-separator">|</span>{% endif %}
+                {{ link.label }}: <a href="{{ link.url }}" class="contact-link">{{ link.display }}</a>
+                {% set ns.has_prev = true %}
             {% endfor %}
-            {{ contact_parts | join(' <span class="contact-separator">|</span> ') }}
         </div>
     </div>
 
@@ -328,7 +339,7 @@
             <tr>
                 <td class="col-left">
                     <span class="bold-text">{{ proj.name }}</span>
-                    {% if proj.tech %}<span style="font-size: 9.5pt; color: #333;"> | {{ proj.tech }}</span>{% endif %}
+                    {% if proj.tech %}<span style="font-size: 9pt; color: #333;"> | {{ proj.tech }}</span>{% endif %}
                 </td>
                 <td class="col-right"><span class="dates-text">{{ proj.dates }}</span></td>
             </tr>
@@ -417,7 +428,7 @@
         {% for item in leadership %}
         <table class="leadership-table">
             <tr>
-                <td style="width: 16px; padding-left: 8px;">&#8226;</td>
+                <td style="width: 14px; padding-left: 6px;">&#8226;</td>
                 <td class="col-left">{{ item.text }}</td>
                 {% if item.dates %}
                 <td class="col-right"><span class="dates-text">{{ item.dates }}</span></td>
